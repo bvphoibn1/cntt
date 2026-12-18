@@ -1044,9 +1044,9 @@
         </a>
       </div>
 
-      <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" id="navTabSubmit" data-tab="submit" onclick="switchTab('submit')">📝 Gửi yêu cầu</button>
-        <button class="nav-tab" id="navTabTrack" data-tab="track" onclick="switchTab('track')">🔍 Tra cứu tiến độ</button>
+      <nav class="nav-tabs" id="mainNavTabs" role="tablist">
+        <button class="nav-tab" id="navTabSubmit" data-tab="submit" style="display:none;" onclick="switchTab('submit')">📝 Gửi yêu cầu</button>
+        <button class="nav-tab" id="navTabTrack" data-tab="track" style="display:none;" onclick="switchTab('track')">🔍 Tra cứu tiến độ</button>
         <button class="nav-tab" id="navTabBgd" data-tab="bgd" style="display:none;" onclick="switchTab('bgd')">📊 Ban Giám đốc</button>
         <button class="nav-tab" id="navTabAdmin" data-tab="admin" style="display:none;" onclick="switchTab('admin')">🛠️ Quản trị IT</button>
         <button class="nav-tab" id="navTabQr" data-tab="qr" style="display:none;" onclick="switchTab('qr')">📱 Tạo & In mã QR</button>
@@ -1057,7 +1057,7 @@
   <main class="main-wrap">
 
     <!-- ===================== TAB 1: GỬI YÊU CẦU ===================== -->
-    <section id="tab-submit" class="tab-pane active">
+    <section id="tab-submit" class="tab-pane">
       <div id="qrContextBanner" class="qr-context-banner">
         <div>📍 Đang tạo yêu cầu hỗ trợ cho <b id="qrContextDept"></b> (tự động chọn từ mã QR khoa/phòng).</div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="clearQrDeptLock()">Đổi khoa/phòng</button>
@@ -1745,6 +1745,7 @@
       bgdAutoTimer: null,
       adminPin: sessionStorage.getItem('it_admin_pin') || '',
       adminLoggedIn: false,
+      pendingAdminTab: 'admin',
       uploadedImages: [], // { name, dataUrl }
       lastCreatedMaPhieu: '',
       charts: { category: null, dept: null, status: null, bgdCategory: null, bgdDept: null, bgdStatus: null }
@@ -2164,9 +2165,34 @@
       }
       parseInitialParams();
       applyRoleNavigationMode();
+      applyInitialPaneImmediately();
       renderCategoryGrid();
       await bootstrapApp();
     });
+
+    function applyInitialPaneImmediately() {
+      const tab = String((appState.initParams && appState.initParams.tab) || '').toLowerCase();
+      const hasKhoaQr = !!(appState.initParams && appState.initParams.khoa);
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+
+      if (tab === 'bgd') {
+        document.getElementById('tab-bgd').classList.add('active');
+        document.getElementById('navTabBgd').classList.add('active');
+      } else if (!hasKhoaQr && (tab === 'admin' || tab === 'qr')) {
+        appState.pendingAdminTab = tab;
+        // Bắt buộc hiển thị màn hình đăng nhập PIN trước khi vào bên trong
+        document.getElementById('adminDashboardView').style.display = 'none';
+        document.getElementById('adminLockView').style.display = 'block';
+        document.getElementById('tab-admin').classList.add('active');
+      } else if (tab === 'tracuu' || (appState.initParams && appState.initParams.ma)) {
+        document.getElementById('tab-track').classList.add('active');
+        document.getElementById('navTabTrack').classList.add('active');
+      } else {
+        document.getElementById('tab-submit').classList.add('active');
+        document.getElementById('navTabSubmit').classList.add('active');
+      }
+    }
 
     function applyRoleNavigationMode() {
       const tab = String((appState.initParams && appState.initParams.tab) || '').toLowerCase();
@@ -2185,12 +2211,21 @@
         navAdmin.style.display = 'none';
         navQr.style.display = 'none';
       } else if (!hasKhoaQr && (tab === 'admin' || tab === 'qr')) {
-        // Link Quản trị Tổ CNTT (/cntt/admin/ hoặc /cntt/qr/): hiện đầy đủ tab vận hành
-        navSubmit.style.display = 'inline-flex';
-        navTrack.style.display = 'inline-flex';
-        navBgd.style.display = 'none';
-        navAdmin.style.display = 'inline-flex';
-        navQr.style.display = 'inline-flex';
+        // Link Quản trị Tổ CNTT (/cntt/admin/ hoặc /cntt/qr/):
+        // CHỈ mở khóa thanh tab & nội dung sau khi đã đăng nhập đúng mã PIN!
+        if (appState.adminLoggedIn) {
+          navSubmit.style.display = 'inline-flex';
+          navTrack.style.display = 'inline-flex';
+          navBgd.style.display = 'none';
+          navAdmin.style.display = 'inline-flex';
+          navQr.style.display = 'inline-flex';
+        } else {
+          navSubmit.style.display = 'none';
+          navTrack.style.display = 'none';
+          navBgd.style.display = 'none';
+          navAdmin.style.display = 'none';
+          navQr.style.display = 'none';
+        }
       } else {
         // Mặc định khi quét mã QR / mở trang gửi yêu cầu: CHỈ hiện Gửi yêu cầu & Tra cứu tiến độ
         navSubmit.style.display = 'inline-flex';
@@ -2263,10 +2298,17 @@
             document.getElementById('trackKeyword').value = appState.initParams.ma;
             performTrackSearch(true);
           }
-        } else if (!appState.initParams.khoa && reqTab === 'admin') {
-          switchTab('admin');
-        } else if (!appState.initParams.khoa && reqTab === 'qr') {
-          switchTab('qr');
+        } else if (!appState.initParams.khoa && (reqTab === 'admin' || reqTab === 'qr')) {
+          appState.pendingAdminTab = reqTab;
+          // Luôn buộc đăng nhập trước khi hiển thị bất kỳ nội dung quản trị/QR nào
+          if (appState.adminPin) {
+            await tryAutoAdminLogin();
+          } else {
+            applyRoleNavigationMode();
+            applyInitialPaneImmediately();
+            const pinEl = document.getElementById('adminPinInput');
+            if (pinEl) pinEl.focus();
+          }
         } else {
           switchTab('submit');
         }
@@ -2341,6 +2383,11 @@
     }
 
     function switchTab(tabName) {
+      if ((tabName === 'admin' || tabName === 'qr') && !appState.adminLoggedIn) {
+        applyRoleNavigationMode();
+        applyInitialPaneImmediately();
+        return;
+      }
       const targetBtn = document.querySelector(`.nav-tab[data-tab="${tabName}"]`);
       if (targetBtn && targetBtn.style.display === 'none') {
         return;
@@ -2358,8 +2405,6 @@
       } else if (tabName === 'admin') {
         if (appState.adminLoggedIn) {
           loadAdminData();
-        } else if (appState.adminPin) {
-          tryAutoAdminLogin();
         }
       } else if (tabName === 'qr') {
         renderQrPreview();
@@ -2677,18 +2722,32 @@
     /* ============================================================================
      * TAB 3: QUẢN TRỊ IT (ADMIN DASHBOARD)
      * ============================================================================ */
+    async function onAdminAuthenticated() {
+      appState.adminLoggedIn = true;
+      applyRoleNavigationMode();
+      showAdminDashboard();
+      const target = (appState.pendingAdminTab === 'qr') ? 'qr' : 'admin';
+      appState.pendingAdminTab = 'admin';
+      switchTab(target);
+    }
+
     async function tryAutoAdminLogin() {
       try {
         const res = await callServer('verifyAdminPin', appState.adminPin);
         if (res && res.success) {
-          appState.adminLoggedIn = true;
-          showAdminDashboard();
-          await loadAdminData();
+          await onAdminAuthenticated();
         } else {
           appState.adminPin = '';
+          appState.adminLoggedIn = false;
           sessionStorage.removeItem('it_admin_pin');
+          applyRoleNavigationMode();
+          applyInitialPaneImmediately();
         }
-      } catch (e) {}
+      } catch (e) {
+        appState.adminLoggedIn = false;
+        applyRoleNavigationMode();
+        applyInitialPaneImmediately();
+      }
     }
 
     async function handleAdminLogin(event) {
@@ -2704,11 +2763,9 @@
         const res = await callServer('verifyAdminPin', pin);
         if (res && res.success) {
           appState.adminPin = pin;
-          appState.adminLoggedIn = true;
           sessionStorage.setItem('it_admin_pin', pin);
           document.getElementById('adminPinInput').value = '';
-          showAdminDashboard();
-          await loadAdminData();
+          await onAdminAuthenticated();
         } else {
           errEl.textContent = '❌ Mã PIN không chính xác. Vui lòng thử lại.';
           errEl.style.display = 'block';
@@ -2730,9 +2787,12 @@
     function logoutAdmin() {
       appState.adminLoggedIn = false;
       appState.adminPin = '';
+      appState.pendingAdminTab = 'admin';
       sessionStorage.removeItem('it_admin_pin');
       document.getElementById('adminDashboardView').style.display = 'none';
       document.getElementById('adminLockView').style.display = 'block';
+      applyRoleNavigationMode();
+      applyInitialPaneImmediately();
     }
 
     async function loadAdminData() {
