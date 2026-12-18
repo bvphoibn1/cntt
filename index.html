@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Helpdesk — Bệnh viện Phổi Bắc Ninh số 1</title>
+  <meta name="description" content="Hệ thống Tiếp nhận & Hỗ trợ Công nghệ Thông tin — Bệnh viện Phổi Bắc Ninh số 1">
+  <meta property="og:title" content="IT Helpdesk — Bệnh viện Phổi Bắc Ninh số 1">
+  <meta property="og:description" content="Gửi yêu cầu hỗ trợ sự cố CNTT (HIS, LIS, PACS, BHYT, Máy tính, Máy in, Mạng) và tra cứu tiến độ xử lý.">
+  <script src="./config.js"></script>
+  <script>
+    (function () {
+      var cfg = window.IT_HELPDESK_CONFIG || {};
+      if (!cfg.appUrl) return;
+      var target = cfg.appUrl + (window.location.search || '');
+      window.location.replace(target);
+    })();
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #0f172a; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; }
+    .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px 24px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+    h1 { font-size: 18px; color: #0f766e; margin: 0 0 8px; }
+    p { font-size: 14px; color: #475569; margin: 0 0 18px; line-height: 1.5; }
+    a.btn { display: inline-block; background: #0f766e; color: #fff; text-decoration: none; font-weight: 700; padding: 11px 20px; border-radius: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>BỆNH VIỆN PHỔI BẮC NINH SỐ 1</h1>
+    <p>Đang chuyển đến Hệ thống Hỗ trợ Công nghệ Thông tin (IT Helpdesk)...</p>
+    <a id="fallbackLink" class="btn" href="#">Mở ứng dụng ngay</a>
+  </div>
+  <script>
+    (function () {
+      var cfg = window.IT_HELPDESK_CONFIG || {};
+      if (cfg.appUrl) {
+        document.getElementById('fallbackLink').href = cfg.appUrl + (window.location.search || '');
+      }
+    })();
+  </script>
+</body>
+</html>
