@@ -4,26 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tra cứu phiếu — IT Helpdesk Bệnh viện Phổi Bắc Ninh số 1</title>
-  <script src="../config.js"></script>
   <script>
     (function () {
-      var cfg = window.IT_HELPDESK_CONFIG || {};
-      if (!cfg.appUrl) return;
       var sp = new URLSearchParams(window.location.search);
       var ma = sp.get('ma');
-      var target = cfg.appUrl + '?tab=tracuu' + (ma ? '&ma=' + encodeURIComponent(ma) : '');
-      window.location.replace(target);
+      window.location.replace('../?tab=tracuu' + (ma ? '&ma=' + encodeURIComponent(ma) : ''));
     })();
   </script>
 </head>
 <body style="font-family:sans-serif;text-align:center;padding:40px;">
   <p>Đang mở trang Tra cứu tiến độ phiếu...</p>
-  <a id="fallbackLink" href="#">Bấm vào đây nếu không tự chuyển</a>
-  <script>
-    (function () {
-      var cfg = window.IT_HELPDESK_CONFIG || {};
-      if (cfg.appUrl) document.getElementById('fallbackLink').href = cfg.appUrl + '?tab=tracuu';
-    })();
-  </script>
+  <a href="../?tab=tracuu">Bấm vào đây nếu không tự chuyển</a>
 </body>
 </html>
