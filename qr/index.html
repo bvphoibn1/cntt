@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>In mã QR — IT Helpdesk Bệnh viện Phổi Bắc Ninh số 1</title>
+  <script src="../config.js"></script>
+  <script>
+    (function () {
+      var cfg = window.IT_HELPDESK_CONFIG || {};
+      if (!cfg.appUrl) return;
+      window.location.replace(cfg.appUrl + '?tab=qr');
+    })();
+  </script>
+</head>
+<body style="font-family:sans-serif;text-align:center;padding:40px;">
+  <p>Đang mở công cụ Tạo & In mã QR Khoa/Phòng...</p>
+  <a id="fallbackLink" href="#">Bấm vào đây nếu không tự chuyển</a>
+  <script>
+    (function () {
+      var cfg = window.IT_HELPDESK_CONFIG || {};
+      if (cfg.appUrl) document.getElementById('fallbackLink').href = cfg.appUrl + '?tab=qr';
+    })();
+  </script>
+</body>
+</html>
