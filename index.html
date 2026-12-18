@@ -1332,14 +1332,14 @@
 
     <!-- ===================== TAB 5: BÁO CÁO BAN GIÁM ĐỐC (CHỈ XEM) ===================== -->
     <section id="tab-bgd" class="tab-pane">
-      <!-- Màn hình nhập mã nếu thiếu/sai key trong link -->
-      <div id="bgdLockView" class="card pin-box" style="display:none;">
+      <!-- Màn hình đăng nhập bắt buộc cho Ban Giám đốc -->
+      <div id="bgdLockView" class="card pin-box" style="display:block;">
         <div class="pin-icon">👔</div>
         <h2 style="font-size:18px;font-weight:800;margin-bottom:6px;">Cổng Theo dõi — Ban Giám đốc</h2>
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">Nhập mã truy cập xem báo cáo (hoặc mở trực tiếp đường link có sẵn mã do Tổ CNTT gửi).</p>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">Nhập mật khẩu bảo mật dành cho <b>Ban Giám đốc</b> (cấu hình trong mục <b>Cài đặt</b> / sheet <b>CaiDat</b>) để xem báo cáo tiến độ xử lý CNTT của bệnh viện.</p>
         <form onsubmit="handleBgdKeySubmit(event)" style="display:flex;flex-direction:column;gap:12px;">
-          <input type="password" id="bgdKeyInput" placeholder="Nhập mã truy cập Ban Giám đốc..." style="text-align:center;font-size:16px;letter-spacing:2px;" required>
-          <button type="submit" id="btnBgdEnter" class="btn btn-primary btn-lg">Xem báo cáo tiến độ</button>
+          <input type="password" id="bgdKeyInput" placeholder="Nhập mật khẩu Ban Giám đốc..." style="text-align:center;font-size:16px;letter-spacing:2px;" required>
+          <button type="submit" id="btnBgdEnter" class="btn btn-primary btn-lg">Đăng nhập xem báo cáo</button>
         </form>
         <div id="bgdKeyError" style="color:var(--danger);font-size:13px;margin-top:10px;display:none;"></div>
       </div>
@@ -1366,6 +1366,7 @@
               </label>
               <button type="button" class="btn btn-secondary btn-sm" onclick="loadBgdData(true)">🔄 Làm mới</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportBgdCsv()">📥 Xuất Excel</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="logoutBgd()">🔒 Đăng xuất</button>
             </div>
           </div>
         </div>
@@ -1593,9 +1594,9 @@
               <input type="url" id="setWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec">
             </div>
             <div class="form-group full">
-              <label class="field-label" for="setBgdKey">👔 Mã truy cập đường link Ban Giám đốc (mặc định: BGD2026)</label>
-              <input type="text" id="setBgdKey" placeholder="VD: BGD2026 (để trống nếu muốn link Ban Giám đốc mở tự do)">
-              <span class="helper-text">Đường link dành riêng cho Ban Giám đốc: <code>URL_WebApp?tab=bgd&amp;key=Mã_truy_cập</code></span>
+              <label class="field-label" for="setBgdKey">👔 Mật khẩu đăng nhập trang Ban Giám đốc (mặc định: BGD2026)</label>
+              <input type="password" id="setBgdKey" placeholder="Nhập mật khẩu xem báo cáo của Ban Giám đốc" required minlength="4">
+              <span class="helper-text">Mật khẩu được lưu bảo mật riêng trên Google Sheets, không gắn lên đường link <code>/cntt/bgd/</code>.</span>
             </div>
           </div>
 
@@ -1740,7 +1741,8 @@
       adminTickets: [],
       bgdTickets: [],
       bgdStaff: [],
-      bgdKey: '',
+      bgdKey: sessionStorage.getItem('it_bgd_key') || '',
+      bgdLoggedIn: false,
       bgdPeriod: 'all',
       bgdAutoTimer: null,
       adminPin: sessionStorage.getItem('it_admin_pin') || '',
@@ -2056,9 +2058,9 @@
               });
             } else if (fnName === 'getDirectorDashboardData') {
               const key = String(args[0] || '').trim();
-              const expected = String(store.settings.maXemBGD !== undefined ? store.settings.maXemBGD : 'BGD2026').trim();
-              if (expected && key !== expected) {
-                throw new Error('Mã truy cập đường link Ban Giám đốc không hợp lệ.');
+              const expected = String(store.settings.maXemBGD || 'BGD2026').trim() || 'BGD2026';
+              if (!key || key !== expected) {
+                throw new Error('Mật khẩu Ban Giám đốc không chính xác.');
               }
               resolve({
                 success: true,
@@ -2177,8 +2179,13 @@
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
 
       if (tab === 'bgd') {
+        // Bắt buộc đăng nhập mật khẩu Ban Giám đốc trước khi hiển thị số liệu
+        if (!appState.bgdLoggedIn) {
+          document.getElementById('bgdDashboardView').style.display = 'none';
+          document.getElementById('bgdLockView').style.display = 'block';
+        }
         document.getElementById('tab-bgd').classList.add('active');
-        document.getElementById('navTabBgd').classList.add('active');
+        if (appState.bgdLoggedIn) document.getElementById('navTabBgd').classList.add('active');
       } else if (!hasKhoaQr && (tab === 'admin' || tab === 'qr')) {
         appState.pendingAdminTab = tab;
         // Bắt buộc hiển thị màn hình đăng nhập PIN trước khi vào bên trong
@@ -2204,10 +2211,10 @@
       const navQr = document.getElementById('navTabQr');
 
       if (tab === 'bgd') {
-        // Link Ban Giám đốc (/cntt/bgd/): chỉ hiện báo cáo chỉ xem cho Ban Giám đốc
+        // Link Ban Giám đốc (/cntt/bgd/): CHỈ hiện tab & nội dung sau khi đăng nhập mật khẩu
         navSubmit.style.display = 'none';
         navTrack.style.display = 'none';
-        navBgd.style.display = 'inline-flex';
+        navBgd.style.display = appState.bgdLoggedIn ? 'inline-flex' : 'none';
         navAdmin.style.display = 'none';
         navQr.style.display = 'none';
       } else if (!hasKhoaQr && (tab === 'admin' || tab === 'qr')) {
@@ -2290,8 +2297,14 @@
         // Chuyển tab nếu URL chỉ định
         const reqTab = String(appState.initParams.tab || '').toLowerCase();
         if (reqTab === 'bgd') {
-          appState.bgdKey = appState.initParams.key || '';
-          switchTab('bgd');
+          if (appState.bgdKey) {
+            await loadBgdData(false);
+          } else {
+            applyRoleNavigationMode();
+            applyInitialPaneImmediately();
+            const bgdEl = document.getElementById('bgdKeyInput');
+            if (bgdEl) bgdEl.focus();
+          }
         } else if (reqTab === 'tracuu' || appState.initParams.ma) {
           switchTab('track');
           if (appState.initParams.ma) {
@@ -2384,6 +2397,11 @@
 
     function switchTab(tabName) {
       if ((tabName === 'admin' || tabName === 'qr') && !appState.adminLoggedIn) {
+        applyRoleNavigationMode();
+        applyInitialPaneImmediately();
+        return;
+      }
+      if (tabName === 'bgd' && !appState.bgdLoggedIn) {
         applyRoleNavigationMode();
         applyInitialPaneImmediately();
         return;
@@ -3248,11 +3266,15 @@
     function copyDirectorLink() {
       const s = appState.adminSettings || {};
       const base = (s.urlWebApp || appState.config.webAppUrl || appState.initParams.webAppUrl || window.location.href.split('?')[0]).trim();
-      const key = s.maXemBGD !== undefined ? String(s.maXemBGD).trim() : 'BGD2026';
-      const sep = base.includes('?') ? '&' : '?';
-      const url = base + sep + 'tab=bgd' + (key ? '&key=' + encodeURIComponent(key) : '');
+      let url = '';
+      if (base.includes('github.io')) {
+        url = base.replace(/\/+$/, '') + '/bgd/';
+      } else {
+        const sep = base.includes('?') ? '&' : '?';
+        url = base + sep + 'tab=bgd';
+      }
       copyText(url);
-      showToast('👔 Đã sao chép đường link theo dõi Ban Giám đốc!', 'success');
+      showToast('👔 Đã sao chép link Ban Giám đốc (có bảo vệ mật khẩu): ' + url, 'success');
     }
 
     /* ============================================================================
@@ -3266,8 +3288,39 @@
 
     async function handleBgdKeySubmit(event) {
       event.preventDefault();
-      appState.bgdKey = document.getElementById('bgdKeyInput').value.trim();
-      await loadBgdData(true);
+      const inputEl = document.getElementById('bgdKeyInput');
+      const btn = document.getElementById('btnBgdEnter');
+      const key = inputEl.value.trim();
+      if (!key) return;
+      appState.bgdKey = key;
+      btn.disabled = true;
+      btn.textContent = 'Đang xác thực...';
+      try {
+        await loadBgdData(true);
+        if (appState.bgdLoggedIn) {
+          inputEl.value = '';
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Đăng nhập xem báo cáo';
+      }
+    }
+
+    function logoutBgd() {
+      if (appState.bgdAutoTimer) {
+        clearInterval(appState.bgdAutoTimer);
+        appState.bgdAutoTimer = null;
+      }
+      const autoEl = document.getElementById('bgdAutoRefresh');
+      if (autoEl) autoEl.checked = false;
+      appState.bgdLoggedIn = false;
+      appState.bgdKey = '';
+      appState.bgdTickets = [];
+      sessionStorage.removeItem('it_bgd_key');
+      document.getElementById('bgdDashboardView').style.display = 'none';
+      document.getElementById('bgdLockView').style.display = 'block';
+      applyRoleNavigationMode();
+      applyInitialPaneImmediately();
     }
 
     async function loadBgdData(showFeedback = false) {
@@ -3276,9 +3329,20 @@
       const errEl = document.getElementById('bgdKeyError');
       if (errEl) errEl.style.display = 'none';
 
+      if (!appState.bgdKey) {
+        appState.bgdLoggedIn = false;
+        dashView.style.display = 'none';
+        lockView.style.display = 'block';
+        applyRoleNavigationMode();
+        applyInitialPaneImmediately();
+        return;
+      }
+
       try {
         const res = await callServer('getDirectorDashboardData', appState.bgdKey);
         if (res && res.success) {
+          appState.bgdLoggedIn = true;
+          sessionStorage.setItem('it_bgd_key', appState.bgdKey);
           appState.bgdTickets = res.tickets || [];
           appState.bgdStaff = res.staff || [];
           if (res.departments && res.departments.length) {
@@ -3288,13 +3352,21 @@
           document.getElementById('bgdUpdatedAt').textContent = res.generatedAt || formatNowLocal();
           lockView.style.display = 'none';
           dashView.style.display = 'block';
+          applyRoleNavigationMode();
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-bgd'));
+          document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === 'bgd'));
           renderBgdAll();
-          if (showFeedback) showToast('Đã cập nhật dữ liệu mới nhất!', 'success');
+          if (showFeedback) showToast('Đăng nhập thành công — đã tải dữ liệu mới nhất!', 'success');
         }
       } catch (err) {
+        appState.bgdLoggedIn = false;
+        appState.bgdKey = '';
+        sessionStorage.removeItem('it_bgd_key');
         dashView.style.display = 'none';
         lockView.style.display = 'block';
-        if (errEl && (appState.bgdKey || showFeedback)) {
+        applyRoleNavigationMode();
+        applyInitialPaneImmediately();
+        if (errEl && showFeedback) {
           errEl.textContent = '❌ ' + err.message;
           errEl.style.display = 'block';
         }
