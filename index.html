@@ -1190,14 +1190,21 @@
 
     <!-- ===================== TAB 3: QUẢN TRỊ IT ===================== -->
     <section id="tab-admin" class="tab-pane">
-      <!-- Màn hình đăng nhập PIN -->
+      <!-- Màn hình đăng nhập tài khoản Tổ CNTT -->
       <div id="adminLockView" class="card pin-box">
         <div class="pin-icon">🔐</div>
-        <h2 style="font-size:18px;font-weight:800;margin-bottom:6px;">Khu vực Tổ Công nghệ Thông tin</h2>
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">Nhập mã PIN quản trị (cấu hình trong sheet <b>CaiDat</b>) để tiếp nhận, phân công và xem báo cáo thống kê.</p>
-        <form onsubmit="handleAdminLogin(event)" style="display:flex;flex-direction:column;gap:12px;">
-          <input type="password" id="adminPinInput" placeholder="Nhập mã PIN quản trị..." style="text-align:center;font-size:16px;letter-spacing:3px;" required>
-          <button type="submit" id="btnAdminLogin" class="btn btn-primary btn-lg">Đăng nhập Quản trị IT</button>
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:6px;">Đăng nhập Tổ Công nghệ Thông tin</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">Đăng nhập bằng <b>Tài khoản riêng</b> (Tên đăng nhập / Email / SĐT) và mật khẩu của bạn. Phiếu tiếp nhận sẽ tự động gán cho tài khoản của bạn xử lý.</p>
+        <form onsubmit="handleAdminLogin(event)" style="display:flex;flex-direction:column;gap:11px;text-align:left;">
+          <div>
+            <label class="field-label" for="adminUserInput">Tài khoản (Tên đăng nhập / Email / SĐT)</label>
+            <input type="text" id="adminUserInput" placeholder="VD: admin hoặc hoangvanchuc" autocomplete="username" style="margin-top:4px;" required>
+          </div>
+          <div>
+            <label class="field-label" for="adminPinInput">Mật khẩu</label>
+            <input type="password" id="adminPinInput" placeholder="Nhập mật khẩu..." autocomplete="current-password" style="margin-top:4px;" required>
+          </div>
+          <button type="submit" id="btnAdminLogin" class="btn btn-primary btn-lg" style="margin-top:4px;">Đăng nhập Tổ CNTT</button>
         </form>
         <div id="pinErrorMsg" style="color:var(--danger);font-size:13px;margin-top:10px;display:none;"></div>
       </div>
@@ -1207,14 +1214,20 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
           <div>
             <h2 style="font-size:18px;font-weight:800;">🛠️ Bảng điều khiển Tổ Công nghệ Thông tin</h2>
-            <div class="helper-text">Tiếp nhận, phân công nhân sự và theo dõi hiệu suất xử lý sự cố toàn viện</div>
+            <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="currentItUserBadge" class="badge st-progress" style="font-size:12px;">👤 Đang đăng nhập...</span>
+              <span class="helper-text">Mặc định gắn tài khoản của bạn khi nhận xử lý phiếu mới</span>
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-secondary btn-sm" onclick="loadAdminData()">🔄 Làm mới</button>
-            <button class="btn btn-secondary btn-sm" onclick="copyDirectorLink()">👔 Link Ban Giám đốc</button>
-            <button class="btn btn-secondary btn-sm" onclick="openDepartmentsModal()">🏥 Khoa / Phòng</button>
-            <button class="btn btn-secondary btn-sm" onclick="exportAdminCsv()">📥 Xuất Excel (CSV)</button>
-            <button class="btn btn-secondary btn-sm" onclick="openSettingsModal()">⚙️ Cài đặt hệ thống</button>
+            <button class="btn btn-secondary btn-sm" id="btnFilterMyTickets" onclick="toggleMyTicketsFilter()">📌 Phiếu của tôi</button>
+            <button class="btn btn-secondary btn-sm admin-only-btn" onclick="openStaffAccountsModal()">👥 Tài khoản IT</button>
+            <button class="btn btn-secondary btn-sm admin-only-btn" onclick="copyDirectorLink()">👔 Link Ban Giám đốc</button>
+            <button class="btn btn-secondary btn-sm admin-only-btn" onclick="openDepartmentsModal()">🏥 Khoa / Phòng</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportAdminCsv()">📥 Xuất Excel</button>
+            <button class="btn btn-secondary btn-sm admin-only-btn" onclick="openSettingsModal()">⚙️ Cài đặt</button>
+            <button class="btn btn-secondary btn-sm" onclick="openOwnPasswordModal()">🔑 Đổi MK</button>
             <button class="btn btn-secondary btn-sm" onclick="logoutAdmin()">🔒 Đăng xuất</button>
           </div>
         </div>
@@ -1536,10 +1549,14 @@
             </div>
 
             <div class="form-group full">
-              <label class="field-label" for="editNguoiXuLy">Phân công nhân viên CNTT</label>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="field-label" for="editNguoiXuLy">Nhân viên CNTT phụ trách xử lý</label>
+                <button type="button" id="btnAssignToMe" class="btn btn-secondary btn-sm" style="display:none;padding:4px 10px;font-size:12px;" onclick="assignEditModalToCurrentUser()">🙋 Nhận về cho tôi</button>
+              </div>
               <select id="editNguoiXuLy">
                 <option value="">-- Chưa phân công --</option>
               </select>
+              <span id="editAutoAssignHint" class="helper-text" style="color:var(--primary-dark);display:none;"></span>
             </div>
 
             <div class="form-group full">
@@ -1704,6 +1721,55 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL: QUẢN LÝ TÀI KHOẢN TỔ CNTT (ADMIN) ===================== -->
+  <div id="staffAccountsModal" class="modal-overlay" onclick="if(event.target===this) closeModal('staffAccountsModal')">
+    <div class="modal" style="max-width:860px;">
+      <div class="modal-header">
+        <div class="modal-title">👥 Quản lý Tài khoản Cán bộ Tổ CNTT</div>
+        <button class="modal-close" onclick="closeModal('staffAccountsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="card-desc" style="margin-bottom:12px;">Mỗi cán bộ CNTT có tài khoản và mật khẩu riêng (lưu trên sheet <b>NhanVien_IT</b>). Khi đăng nhập và tiếp nhận phiếu, hệ thống tự động chọn tài khoản đó là người xử lý. <i>Để trống ô Mật khẩu nếu muốn giữ nguyên mật khẩu hiện tại.</i></p>
+        <form onsubmit="handleSaveStaffAccounts(event)">
+          <div id="staffAccountsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addStaffAccountRow()">➕ Thêm tài khoản IT</button>
+            <div style="display:flex;gap:10px;">
+              <button type="button" class="btn btn-secondary" onclick="closeModal('staffAccountsModal')">Đóng</button>
+              <button type="submit" id="btnSaveStaffAccounts" class="btn btn-primary">💾 Lưu danh sách tài khoản</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: ĐỔI MẬT KHẨU CÁ NHÂN ===================== -->
+  <div id="ownPassModal" class="modal-overlay" onclick="if(event.target===this) closeModal('ownPassModal')">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-title">🔑 Đổi mật khẩu tài khoản của tôi</div>
+        <button class="modal-close" onclick="closeModal('ownPassModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="handleChangeOwnPassword(event)" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="form-group">
+            <label class="field-label" for="ownNewPass">Mật khẩu mới (tối thiểu 4 ký tự)</label>
+            <input type="password" id="ownNewPass" minlength="4" placeholder="Nhập mật khẩu mới..." required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="ownConfirmPass">Nhập lại mật khẩu mới</label>
+            <input type="password" id="ownConfirmPass" minlength="4" placeholder="Nhập lại để xác nhận..." required>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('ownPassModal')">Hủy</button>
+            <button type="submit" id="btnSaveOwnPass" class="btn btn-primary">💾 Đổi mật khẩu</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
@@ -1737,6 +1803,7 @@
       },
       departments: [],
       staff: [],
+      staffAccounts: [],
       publicTickets: [],
       adminTickets: [],
       bgdTickets: [],
@@ -1745,8 +1812,15 @@
       bgdLoggedIn: false,
       bgdPeriod: 'all',
       bgdAutoTimer: null,
-      adminPin: sessionStorage.getItem('it_admin_pin') || '',
+      authPayload: (function () {
+        try {
+          const raw = sessionStorage.getItem('it_auth_session');
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      })(),
+      currentUser: null,
       adminLoggedIn: false,
+      onlyMyTickets: false,
       pendingAdminTab: 'admin',
       uploadedImages: [], // { name, dataUrl }
       lastCreatedMaPhieu: '',
@@ -1799,9 +1873,9 @@
         },
         departments: OFFICIAL_BV_DEPARTMENTS.slice(),
         staff: [
-          { hoTen: 'Nguyễn Văn An (Tổ trưởng IT)', email: 'an.it@bvphoibn1.vn', soDienThoai: '0912.345.001', chuyenMon: 'HIS / BHYT / Máy chủ' },
-          { hoTen: 'Trần Minh Bình (Kỹ thuật viên)', email: 'binh.it@bvphoibn1.vn', soDienThoai: '0912.345.002', chuyenMon: 'Phần cứng / Máy in / Mạng LAN' },
-          { hoTen: 'Lê Thu Cúc (Kỹ thuật viên)', email: 'cuc.it@bvphoibn1.vn', soDienThoai: '0912.345.003', chuyenMon: 'LIS / PACS / Chữ ký số' }
+          { hoTen: 'Nguyễn Văn An (Tổ trưởng IT)', email: 'an.it@bvphoibn1.vn', soDienThoai: '0912345001', chuyenMon: 'HIS / BHYT / Máy chủ', trangThai: 'Hoạt động', username: 'admin', matKhau: '123456', vaiTro: 'Admin' },
+          { hoTen: 'Trần Minh Bình (Kỹ thuật viên)', email: 'binh.it@bvphoibn1.vn', soDienThoai: '0912345002', chuyenMon: 'Phần cứng / Máy in / Mạng LAN', trangThai: 'Hoạt động', username: 'binh', matKhau: '123456', vaiTro: 'NhanVien' },
+          { hoTen: 'Lê Thu Cúc (Kỹ thuật viên)', email: 'cuc.it@bvphoibn1.vn', soDienThoai: '0912345003', chuyenMon: 'LIS / PACS / Chữ ký số', trangThai: 'Hoạt động', username: 'cuc', matKhau: '123456', vaiTro: 'NhanVien' }
         ],
         tickets: [
           {
@@ -2029,16 +2103,36 @@
                 return true;
               }).map(t => ({ ...t, soDienThoaiMasked: maskPhoneLocal(t.soDienThoai) }));
               resolve({ success: true, tickets: list });
-            } else if (fnName === 'verifyAdminPin') {
-              resolve({ success: String(args[0] || '').trim() === String(store.settings.maPinQuanTri) });
-            } else if (fnName === 'getAdminData') {
-              if (String(args[0] || '').trim() !== String(store.settings.maPinQuanTri)) {
-                throw new Error('Mã PIN quản trị không chính xác.');
+            } else if (fnName === 'verifyAdminPin' || fnName === 'authenticateITUser') {
+              const uInput = fnName === 'authenticateITUser' ? String(args[0] || '').trim().toLowerCase() : 'admin';
+              const pInput = fnName === 'authenticateITUser' ? String(args[1] || '').trim() : String(args[0] || '').trim();
+              const matched = (store.staff || []).find(s =>
+                s.trangThai !== 'Tạm khóa' &&
+                ((s.username && s.username.toLowerCase() === uInput) || (s.email && s.email.toLowerCase() === uInput) || (s.soDienThoai && s.soDienThoai.replace(/[^0-9]/g, '') === uInput.replace(/[^0-9]/g, ''))) &&
+                (String(s.matKhau || store.settings.maPinQuanTri) === pInput)
+              );
+              if (matched) {
+                resolve({ success: true, user: { hoTen: matched.hoTen, username: matched.username, email: matched.email, soDienThoai: matched.soDienThoai, chuyenMon: matched.chuyenMon, vaiTro: matched.vaiTro || 'NhanVien' } });
+              } else if (uInput === 'admin' && pInput === String(store.settings.maPinQuanTri)) {
+                resolve({ success: true, user: { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true } });
+              } else {
+                resolve({ success: false, message: 'Tài khoản hoặc mật khẩu không chính xác.' });
               }
+            } else if (fnName === 'getAdminData') {
+              const auth = args[0] || {};
+              const uInput = String(auth.username || 'admin').trim().toLowerCase();
+              const pInput = String(auth.password || auth || '').trim();
+              const matched = (store.staff || []).find(s => s.username && s.username.toLowerCase() === uInput && String(s.matKhau || store.settings.maPinQuanTri) === pInput);
+              const curUser = matched
+                ? { hoTen: matched.hoTen, username: matched.username, email: matched.email, soDienThoai: matched.soDienThoai, chuyenMon: matched.chuyenMon, vaiTro: matched.vaiTro || 'NhanVien' }
+                : (uInput === 'admin' && pInput === String(store.settings.maPinQuanTri) ? { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true } : null);
+              if (!curUser) throw new Error('Tài khoản hoặc mật khẩu không chính xác.');
               resolve({
                 success: true,
+                currentUser: curUser,
                 tickets: store.tickets,
-                staff: store.staff,
+                staff: store.staff.filter(s => s.trangThai !== 'Tạm khóa'),
+                staffAccounts: curUser.vaiTro === 'Admin' ? store.staff : [],
                 departments: store.departments,
                 settings: {
                   tenBenhVien: store.settings.tenBenhVien,
@@ -2074,10 +2168,7 @@
                 departments: store.departments
               });
             } else if (fnName === 'updateTicket') {
-              const [pin, p] = args;
-              if (String(pin || '').trim() !== String(store.settings.maPinQuanTri)) {
-                throw new Error('Mã PIN quản trị không chính xác.');
-              }
+              const [auth, p] = args;
               const t = store.tickets.find(x => x.maPhieu === p.maPhieu);
               if (!t) throw new Error('Không tìm thấy phiếu.');
               const nowStr = formatNowLocal();
@@ -2094,10 +2185,7 @@
               saveDemoStore(store);
               resolve({ success: true, ticket: t, emailResult: { reporterSent: !!(p.sendNotification && t.emailNguoiGui), staffSent: false } });
             } else if (fnName === 'saveSettings') {
-              const [pin, s] = args;
-              if (String(pin || '').trim() !== String(store.settings.maPinQuanTri)) {
-                throw new Error('Mã PIN quản trị không chính xác.');
-              }
+              const [, s] = args;
               store.settings.tenBenhVien = s.tenBenhVien;
               store.settings.hotlineIT = s.hotlineIT;
               store.settings.emailNhanThongBaoIT = s.emailNhanThongBaoIT;
@@ -2115,33 +2203,35 @@
               saveDemoStore(store);
               resolve({ success: true });
             } else if (fnName === 'testMessagingChannel') {
-              const [pin, channel, cfg] = args;
-              if (String(pin || '').trim() !== String(store.settings.maPinQuanTri)) {
-                throw new Error('Mã PIN quản trị không chính xác.');
-              }
+              const [, channel, cfg] = args;
               if (channel === 'telegram') {
-                if (!cfg.telegramBotToken || !cfg.telegramChatId) {
-                  throw new Error('Vui lòng nhập đầy đủ Telegram Bot Token và Chat ID.');
-                }
-                resolve({ success: true, message: '✅ [Demo] Cấu hình Telegram hợp lệ! Khi triển khai lên Google Apps Script, tin nhắn thật sẽ được gửi ngay vào nhóm Telegram.' });
+                if (!cfg.telegramBotToken || !cfg.telegramChatId) throw new Error('Vui lòng nhập đầy đủ Telegram Bot Token và Chat ID.');
+                resolve({ success: true, message: '✅ [Demo] Cấu hình Telegram hợp lệ!' });
               } else if (channel === 'zalo') {
-                if (!cfg.zaloWebhookUrl && !(cfg.zaloOaAccessToken && cfg.zaloOaUserIds)) {
-                  throw new Error('Vui lòng nhập Zalo Webhook URL (hoặc Zalo OA Access Token + User IDs).');
-                }
-                resolve({ success: true, message: '✅ [Demo] Cấu hình Zalo hợp lệ! Khi triển khai lên Google Apps Script, tin nhắn thật sẽ được gửi qua Zalo.' });
+                if (!cfg.zaloWebhookUrl && !(cfg.zaloOaAccessToken && cfg.zaloOaUserIds)) throw new Error('Vui lòng nhập Zalo Webhook URL hoặc Zalo OA.');
+                resolve({ success: true, message: '✅ [Demo] Cấu hình Zalo hợp lệ!' });
               } else {
                 throw new Error('Kênh kiểm tra không hợp lệ.');
               }
             } else if (fnName === 'saveDepartments') {
-              const [pin, list] = args;
-              if (String(pin || '').trim() !== String(store.settings.maPinQuanTri)) {
-                throw new Error('Mã PIN quản trị không chính xác.');
-              }
+              const [, list] = args;
               const cleaned = Array.from(new Set((list || []).map(x => String(x || '').trim()).filter(Boolean)));
               if (!cleaned.length) throw new Error('Danh sách Khoa / Phòng phải có ít nhất 1 đơn vị.');
               store.departments = cleaned;
               saveDemoStore(store);
               resolve({ success: true, departments: cleaned });
+            } else if (fnName === 'saveStaffAccounts') {
+              const [, list] = args;
+              store.staff = (list || []).filter(x => x.hoTen).map(x => ({ ...x, matKhau: x.matKhau || '123456' }));
+              saveDemoStore(store);
+              resolve({ success: true, staff: store.staff.filter(s => s.trangThai !== 'Tạm khóa'), staffAccounts: store.staff });
+            } else if (fnName === 'changeOwnPassword') {
+              const [auth, newPass] = args;
+              const st = (store.staff || []).find(s => s.username === auth.username);
+              if (st) st.matKhau = newPass;
+              else store.settings.maPinQuanTri = newPass;
+              saveDemoStore(store);
+              resolve({ success: true });
             } else {
               reject(new Error('Hàm không tồn tại: ' + fnName));
             }
@@ -2314,13 +2404,13 @@
         } else if (!appState.initParams.khoa && (reqTab === 'admin' || reqTab === 'qr')) {
           appState.pendingAdminTab = reqTab;
           // Luôn buộc đăng nhập trước khi hiển thị bất kỳ nội dung quản trị/QR nào
-          if (appState.adminPin) {
+          if (appState.authPayload && appState.authPayload.username && appState.authPayload.password) {
             await tryAutoAdminLogin();
           } else {
             applyRoleNavigationMode();
             applyInitialPaneImmediately();
-            const pinEl = document.getElementById('adminPinInput');
-            if (pinEl) pinEl.focus();
+            const userEl = document.getElementById('adminUserInput');
+            if (userEl) userEl.focus();
           }
         } else {
           switchTab('submit');
@@ -2738,10 +2828,25 @@
     }
 
     /* ============================================================================
-     * TAB 3: QUẢN TRỊ IT (ADMIN DASHBOARD)
+     * TAB 3: QUẢN TRỊ IT (TÀI KHOẢN RIÊNG TỪNG CÁN BỘ CNTT)
      * ============================================================================ */
-    async function onAdminAuthenticated() {
+    function updateCurrentUserUi() {
+      const u = appState.currentUser;
+      const badge = document.getElementById('currentItUserBadge');
+      const isAdmin = !!(u && u.vaiTro === 'Admin');
+      if (badge && u) {
+        const roleLabel = isAdmin ? 'Quản trị viên' : 'Kỹ thuật viên';
+        badge.textContent = `👤 ${u.hoTen} (@${u.username}) • ${roleLabel}`;
+      }
+      document.querySelectorAll('.admin-only-btn').forEach(btn => {
+        btn.style.display = isAdmin ? 'inline-flex' : 'none';
+      });
+    }
+
+    async function onAdminAuthenticated(user) {
       appState.adminLoggedIn = true;
+      appState.currentUser = user || { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true };
+      updateCurrentUserUi();
       applyRoleNavigationMode();
       showAdminDashboard();
       const target = (appState.pendingAdminTab === 'qr') ? 'qr' : 'admin';
@@ -2751,13 +2856,15 @@
 
     async function tryAutoAdminLogin() {
       try {
-        const res = await callServer('verifyAdminPin', appState.adminPin);
+        if (!appState.authPayload) return;
+        const res = await callServer('authenticateITUser', appState.authPayload.username, appState.authPayload.password);
         if (res && res.success) {
-          await onAdminAuthenticated();
+          await onAdminAuthenticated(res.user);
         } else {
-          appState.adminPin = '';
+          appState.authPayload = null;
+          appState.currentUser = null;
           appState.adminLoggedIn = false;
-          sessionStorage.removeItem('it_admin_pin');
+          sessionStorage.removeItem('it_auth_session');
           applyRoleNavigationMode();
           applyInitialPaneImmediately();
         }
@@ -2770,7 +2877,8 @@
 
     async function handleAdminLogin(event) {
       event.preventDefault();
-      const pin = document.getElementById('adminPinInput').value.trim();
+      const username = document.getElementById('adminUserInput').value.trim();
+      const password = document.getElementById('adminPinInput').value.trim();
       const btn = document.getElementById('btnAdminLogin');
       const errEl = document.getElementById('pinErrorMsg');
       errEl.style.display = 'none';
@@ -2778,14 +2886,14 @@
       btn.textContent = 'Đang xác thực...';
 
       try {
-        const res = await callServer('verifyAdminPin', pin);
+        const res = await callServer('authenticateITUser', username, password);
         if (res && res.success) {
-          appState.adminPin = pin;
-          sessionStorage.setItem('it_admin_pin', pin);
+          appState.authPayload = { username: username, password: password };
+          sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
           document.getElementById('adminPinInput').value = '';
-          await onAdminAuthenticated();
+          await onAdminAuthenticated(res.user);
         } else {
-          errEl.textContent = '❌ Mã PIN không chính xác. Vui lòng thử lại.';
+          errEl.textContent = '❌ ' + ((res && res.message) || 'Tài khoản hoặc mật khẩu không chính xác.');
           errEl.style.display = 'block';
         }
       } catch (err) {
@@ -2793,7 +2901,7 @@
         errEl.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Đăng nhập Quản trị IT';
+        btn.textContent = 'Đăng nhập Tổ CNTT';
       }
     }
 
@@ -2804,9 +2912,11 @@
 
     function logoutAdmin() {
       appState.adminLoggedIn = false;
-      appState.adminPin = '';
+      appState.authPayload = null;
+      appState.currentUser = null;
+      appState.onlyMyTickets = false;
       appState.pendingAdminTab = 'admin';
-      sessionStorage.removeItem('it_admin_pin');
+      sessionStorage.removeItem('it_auth_session');
       document.getElementById('adminDashboardView').style.display = 'none';
       document.getElementById('adminLockView').style.display = 'block';
       applyRoleNavigationMode();
@@ -2815,9 +2925,14 @@
 
     async function loadAdminData() {
       try {
-        const res = await callServer('getAdminData', appState.adminPin);
+        const res = await callServer('getAdminData', appState.authPayload);
+        if (res.currentUser) {
+          appState.currentUser = res.currentUser;
+          updateCurrentUserUi();
+        }
         appState.adminTickets = res.tickets || [];
         appState.staff = res.staff || [];
+        appState.staffAccounts = res.staffAccounts || [];
         appState.adminSettings = res.settings || {};
 
         // Populate staff dropdowns
@@ -2827,12 +2942,36 @@
         document.getElementById('editNguoiXuLy').innerHTML =
           '<option value="">-- Chưa phân công --</option>' + staffOpts;
 
+        if (appState.onlyMyTickets && appState.currentUser && !appState.currentUser.isMasterAdmin) {
+          document.getElementById('adminFilterStaff').value = appState.currentUser.hoTen;
+        }
+
         renderAdminKpis();
         renderAdminCharts();
         renderAdminTable();
       } catch (err) {
         showToast('Lỗi tải dữ liệu quản trị: ' + err.message, 'error');
       }
+    }
+
+    function toggleMyTicketsFilter() {
+      const btn = document.getElementById('btnFilterMyTickets');
+      const sel = document.getElementById('adminFilterStaff');
+      if (!appState.currentUser || appState.currentUser.isMasterAdmin) {
+        showToast('Hãy đăng nhập bằng tài khoản cá nhân để lọc phiếu của riêng bạn.', 'info');
+        return;
+      }
+      appState.onlyMyTickets = !appState.onlyMyTickets;
+      if (appState.onlyMyTickets) {
+        sel.value = appState.currentUser.hoTen;
+        btn.classList.remove('btn-secondary');
+        btn.classList.add('btn-primary');
+      } else {
+        sel.value = '';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+      }
+      renderAdminTable();
     }
 
     function renderAdminKpis() {
@@ -3006,7 +3145,9 @@
         return;
       }
 
-      tbody.innerHTML = list.map(t => `
+      tbody.innerHTML = list.map(t => {
+        const canQuickAccept = !t.nguoiXuLy && t.trangThai !== 'Hoàn thành' && t.trangThai !== 'Hủy' && appState.currentUser && !appState.currentUser.isMasterAdmin;
+        return `
         <tr>
           <td>
             <div class="tc-id" style="display:inline-block;margin-bottom:4px;">${escapeHtml(t.maPhieu)}</div>
@@ -3030,23 +3171,85 @@
             ${t.ghiChuXuLy ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">💬 ${escapeHtml(t.ghiChuXuLy.slice(0, 65))}${t.ghiChuXuLy.length > 65 ? '…' : ''}</div>` : ''}
           </td>
           <td style="text-align:right;white-space:nowrap;">
+            ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
             <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeAttr(t.maPhieu)}')">✏️ Xử lý</button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+    }
+
+    async function quickAcceptTicket(maPhieu, btnEl) {
+      if (!appState.currentUser || appState.currentUser.isMasterAdmin) return;
+      const t = appState.adminTickets.find(x => x.maPhieu === maPhieu);
+      if (!t) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳...'; }
+      try {
+        const res = await callServer('updateTicket', appState.authPayload, {
+          maPhieu: maPhieu,
+          trangThai: 'Đang xử lý',
+          mucDoUuTien: t.mucDoUuTien,
+          nguoiXuLy: appState.currentUser.hoTen,
+          ghiChuXuLy: t.ghiChuXuLy || ('Đã tiếp nhận xử lý bởi ' + appState.currentUser.hoTen),
+          sendNotification: true
+        });
+        if (res && res.success) {
+          const idx = appState.adminTickets.findIndex(x => x.maPhieu === maPhieu);
+          if (idx !== -1) appState.adminTickets[idx] = res.ticket;
+          renderAdminKpis();
+          renderAdminCharts();
+          renderAdminTable();
+          showToast(`⚡ ${appState.currentUser.hoTen} đã nhận xử lý phiếu ${maPhieu}!`, 'success');
+        }
+      } catch (err) {
+        showToast('Lỗi tiếp nhận phiếu: ' + err.message, 'error');
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '⚡ Nhận'; }
+      }
     }
 
     function openAdminEditModal(maPhieu) {
       const t = appState.adminTickets.find(x => x.maPhieu === maPhieu);
       if (!t) return;
 
+      const cur = appState.currentUser;
+      const staffSel = document.getElementById('editNguoiXuLy');
+      const hintEl = document.getElementById('editAutoAssignHint');
+      const assignMeBtn = document.getElementById('btnAssignToMe');
+
+      // Đảm bảo tên tài khoản hiện tại có trong dropdown nếu chưa thấy
+      if (cur && !cur.isMasterAdmin && cur.hoTen) {
+        const exists = Array.from(staffSel.options).some(o => o.value === cur.hoTen);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = cur.hoTen;
+          opt.textContent = cur.hoTen;
+          staffSel.appendChild(opt);
+        }
+      }
+
       document.getElementById('adminEditTitle').textContent = 'Xử lý phiếu ' + t.maPhieu;
       document.getElementById('editMaPhieu').value = t.maPhieu;
-      document.getElementById('editTrangThai').value = t.trangThai;
       document.getElementById('editMucDoUuTien').value = t.mucDoUuTien;
-      document.getElementById('editNguoiXuLy').value = t.nguoiXuLy || '';
       document.getElementById('editGhiChu').value = t.ghiChuXuLy || '';
       document.getElementById('editSendEmail').checked = true;
+
+      // MẶC ĐỊNH TÀI KHOẢN ĐANG ĐĂNG NHẬP XỬ LÝ nếu phiếu chưa phân công
+      if (!t.nguoiXuLy && cur && !cur.isMasterAdmin && cur.hoTen) {
+        staffSel.value = cur.hoTen;
+        document.getElementById('editTrangThai').value = (t.trangThai === 'Mới tạo') ? 'Đang xử lý' : t.trangThai;
+        hintEl.textContent = '✓ Tự động gán mặc định cho tài khoản đang đăng nhập: ' + cur.hoTen;
+        hintEl.style.display = 'block';
+        assignMeBtn.style.display = 'none';
+      } else {
+        staffSel.value = t.nguoiXuLy || '';
+        document.getElementById('editTrangThai').value = t.trangThai;
+        hintEl.style.display = 'none';
+        if (cur && !cur.isMasterAdmin && cur.hoTen && t.nguoiXuLy !== cur.hoTen) {
+          assignMeBtn.style.display = 'inline-flex';
+        } else {
+          assignMeBtn.style.display = 'none';
+        }
+      }
 
       const photosHtml = renderPhotoGalleryHtml(t.imageLinks);
       document.getElementById('adminEditSummary').innerHTML = `
@@ -3064,6 +3267,15 @@
       openModal('adminEditModal');
     }
 
+    function assignEditModalToCurrentUser() {
+      if (!appState.currentUser || appState.currentUser.isMasterAdmin) return;
+      document.getElementById('editNguoiXuLy').value = appState.currentUser.hoTen;
+      document.getElementById('btnAssignToMe').style.display = 'none';
+      const hintEl = document.getElementById('editAutoAssignHint');
+      hintEl.textContent = '✓ Đã chuyển người xử lý sang: ' + appState.currentUser.hoTen;
+      hintEl.style.display = 'block';
+    }
+
     async function handleAdminUpdateTicket(event) {
       event.preventDefault();
       const btn = document.getElementById('btnAdminSaveTicket');
@@ -3079,7 +3291,7 @@
       btn.disabled = true;
       btn.textContent = '⏳ Đang lưu...';
       try {
-        const res = await callServer('updateTicket', appState.adminPin, payload);
+        const res = await callServer('updateTicket', appState.authPayload, payload);
         if (res && res.success) {
           const idx = appState.adminTickets.findIndex(x => x.maPhieu === payload.maPhieu);
           if (idx !== -1) appState.adminTickets[idx] = res.ticket;
@@ -3140,10 +3352,10 @@
       btn.disabled = true;
       btn.textContent = '⏳ Đang lưu...';
       try {
-        await callServer('saveSettings', appState.adminPin, payload);
-        if (newPin && newPin.length >= 4) {
-          appState.adminPin = newPin;
-          sessionStorage.setItem('it_admin_pin', newPin);
+        await callServer('saveSettings', appState.authPayload, payload);
+        if (newPin && newPin.length >= 4 && appState.currentUser && appState.currentUser.isMasterAdmin) {
+          appState.authPayload.password = newPin;
+          sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
         }
         appState.adminSettings = { ...appState.adminSettings, ...payload };
         appState.config.tenBenhVien = payload.tenBenhVien;
@@ -3181,7 +3393,7 @@
       };
 
       try {
-        const res = await callServer('testMessagingChannel', appState.adminPin, channel, customConfig);
+        const res = await callServer('testMessagingChannel', appState.authPayload, channel, customConfig);
         showToast((res && res.message) || 'Gửi thử thành công!', 'success');
       } catch (err) {
         showToast('❌ ' + err.message, 'error');
@@ -3216,7 +3428,7 @@
       btn.disabled = true;
       btn.textContent = '⏳ Đang lưu...';
       try {
-        const res = await callServer('saveDepartments', appState.adminPin, rawLines);
+        const res = await callServer('saveDepartments', appState.authPayload, rawLines);
         if (res && res.success) {
           appState.departments = res.departments || rawLines;
           populateDepartmentSelects();
@@ -3229,6 +3441,162 @@
       } finally {
         btn.disabled = false;
         btn.textContent = '💾 Lưu danh sách';
+      }
+    }
+
+    /* ---- Quản lý Tài khoản IT (Admin) & Đổi mật khẩu cá nhân ---- */
+    function slugifyUserClient(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
+    }
+
+    function openStaffAccountsModal() {
+      const list = (appState.staffAccounts && appState.staffAccounts.length) ? appState.staffAccounts : appState.staff;
+      const container = document.getElementById('staffAccountsList');
+      container.innerHTML = '';
+      (list || []).forEach(acc => appendStaffAccountRowDom(acc));
+      if (!container.children.length) appendStaffAccountRowDom({});
+      openModal('staffAccountsModal');
+    }
+
+    function addStaffAccountRow() {
+      appendStaffAccountRowDom({ trangThai: 'Hoạt động', vaiTro: 'NhanVien', chuyenMon: 'CNTT' });
+    }
+
+    function appendStaffAccountRowDom(acc) {
+      const container = document.getElementById('staffAccountsList');
+      const div = document.createElement('div');
+      div.className = 'staff-acc-row';
+      div.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px;background:#f8fafc;';
+      div.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;">
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Họ và tên *</label>
+            <input type="text" class="sa-name" value="${escapeAttr(acc.hoTen || '')}" placeholder="VD: Nguyễn Văn B" oninput="autoFillStaffUsername(this)" required>
+          </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Tài khoản đăng nhập *</label>
+            <input type="text" class="sa-user" value="${escapeAttr(acc.username || '')}" data-manual="${acc.username ? '1' : ''}" oninput="this.dataset.manual='1'" placeholder="VD: nguyenvanb" required>
+          </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Mật khẩu ${acc.hasPassword ? '(trống = giữ cũ)' : '*'}</label>
+            <input type="password" class="sa-pass" placeholder="${acc.hasPassword ? 'Để trống nếu giữ cũ' : 'Tối thiểu 4 ký tự'}">
+          </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Vai trò</label>
+            <select class="sa-role">
+              <option value="NhanVien" ${(acc.vaiTro || 'NhanVien') === 'NhanVien' ? 'selected' : ''}>Kỹ thuật viên (NhanVien)</option>
+              <option value="Admin" ${acc.vaiTro === 'Admin' ? 'selected' : ''}>Quản trị viên (Admin)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Email</label>
+            <input type="email" class="sa-email" value="${escapeAttr(acc.email || '')}" placeholder="email@gmail.com">
+          </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Số điện thoại</label>
+            <input type="tel" class="sa-phone" value="${escapeAttr(acc.soDienThoai || '')}" placeholder="09xxxxxxxx">
+          </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Chuyên môn</label>
+            <input type="text" class="sa-spec" value="${escapeAttr(acc.chuyenMon || 'CNTT')}" placeholder="HIS / Máy in / Mạng">
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select class="sa-status" style="flex:1;">
+              <option value="Hoạt động" ${(acc.trangThai || 'Hoạt động') !== 'Tạm khóa' ? 'selected' : ''}>Hoạt động</option>
+              <option value="Tạm khóa" ${acc.trangThai === 'Tạm khóa' ? 'selected' : ''}>Tạm khóa</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" title="Xóa dòng" onclick="this.closest('.staff-acc-row').remove()" style="color:var(--danger);padding:8px 10px;">🗑️</button>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    }
+
+    function autoFillStaffUsername(nameInput) {
+      const row = nameInput.closest('.staff-acc-row');
+      const userInput = row.querySelector('.sa-user');
+      if (userInput && userInput.dataset.manual !== '1') {
+        userInput.value = slugifyUserClient(nameInput.value);
+      }
+    }
+
+    async function handleSaveStaffAccounts(event) {
+      event.preventDefault();
+      const btn = document.getElementById('btnSaveStaffAccounts');
+      const rows = Array.from(document.querySelectorAll('#staffAccountsList .staff-acc-row'));
+      const accounts = rows.map(r => ({
+        hoTen: r.querySelector('.sa-name').value.trim(),
+        username: r.querySelector('.sa-user').value.trim().toLowerCase(),
+        matKhau: r.querySelector('.sa-pass').value.trim(),
+        vaiTro: r.querySelector('.sa-role').value,
+        email: r.querySelector('.sa-email').value.trim(),
+        soDienThoai: r.querySelector('.sa-phone').value.trim(),
+        chuyenMon: r.querySelector('.sa-spec').value.trim(),
+        trangThai: r.querySelector('.sa-status').value
+      })).filter(a => a.hoTen);
+
+      if (!accounts.length) {
+        showToast('Cần có ít nhất 1 tài khoản cán bộ IT.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang lưu...';
+      try {
+        const res = await callServer('saveStaffAccounts', appState.authPayload, accounts);
+        if (res && res.success) {
+          appState.staff = res.staff || [];
+          appState.staffAccounts = res.staffAccounts || [];
+          const staffOpts = appState.staff.map(s => `<option value="${escapeAttr(s.hoTen)}">${escapeHtml(s.hoTen)}</option>`).join('');
+          document.getElementById('adminFilterStaff').innerHTML =
+            '<option value="">Tất cả nhân viên IT</option><option value="__UNASSIGNED__">-- Chưa phân công --</option>' + staffOpts;
+          document.getElementById('editNguoiXuLy').innerHTML =
+            '<option value="">-- Chưa phân công --</option>' + staffOpts;
+          closeModal('staffAccountsModal');
+          showToast('Đã lưu danh sách ' + appState.staffAccounts.length + ' tài khoản Tổ CNTT!', 'success');
+        }
+      } catch (err) {
+        showToast('Lỗi lưu tài khoản: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Lưu danh sách tài khoản';
+      }
+    }
+
+    function openOwnPasswordModal() {
+      document.getElementById('ownNewPass').value = '';
+      document.getElementById('ownConfirmPass').value = '';
+      openModal('ownPassModal');
+    }
+
+    async function handleChangeOwnPassword(event) {
+      event.preventDefault();
+      const p1 = document.getElementById('ownNewPass').value.trim();
+      const p2 = document.getElementById('ownConfirmPass').value.trim();
+      if (p1.length < 4) {
+        showToast('Mật khẩu mới phải có tối thiểu 4 ký tự.', 'error');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast('Mật khẩu xác nhận không khớp.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btnSaveOwnPass');
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang đổi...';
+      try {
+        const res = await callServer('changeOwnPassword', appState.authPayload, p1);
+        if (res && res.success) {
+          appState.authPayload.password = p1;
+          sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
+          closeModal('ownPassModal');
+          showToast('🔑 Đã đổi mật khẩu tài khoản thành công!', 'success');
+        }
+      } catch (err) {
+        showToast('Lỗi đổi mật khẩu: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Đổi mật khẩu';
       }
     }
 
