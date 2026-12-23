@@ -7,7 +7,7 @@
   <meta name="description" content="Hệ thống Tiếp nhận & Hỗ trợ Công nghệ Thông tin — Bệnh viện Phổi Bắc Ninh số 1">
   <meta property="og:title" content="IT Helpdesk — Bệnh viện Phổi Bắc Ninh số 1">
   <meta property="og:description" content="Gửi yêu cầu hỗ trợ sự cố CNTT (HIS, LIS, PACS, BHYT, Máy tính, Máy in, Mạng) và tra cứu tiến độ xử lý.">
-  <meta property="og:image" content="https://bvphoibn1.github.io/cntt/logo.png">
+  <meta property="og:image" content="https://cntt.bvphoibn1.com/logo.png">
   <link id="appFavicon" rel="icon" type="image/png" href="./logo.png">
   <script src="./config.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1660,28 +1660,30 @@
           <!-- Kênh 3: Zalo -->
           <div class="settings-section">
             <div class="settings-section-head">
-              <div class="settings-section-title">💬 Thông báo qua Zalo (Webhook / Zalo OA)</div>
+              <div class="settings-section-title">💬 Thông báo qua Zalo (Zalo Bot miễn phí / Webhook / Zalo OA)</div>
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600;">
                 <input type="checkbox" id="setEnableZalo" style="width:16px;height:16px;">
                 <span>Bật Zalo</span>
               </label>
             </div>
             <div class="form-grid">
+              <div class="form-group">
+                <label class="field-label" for="setZaloOaToken">Zalo Bot Token (hoặc Zalo OA Token)</label>
+                <input type="password" id="setZaloOaToken" placeholder="VD: 123456789:chuoi-bi-mat (từ Zalo Bot Creator)">
+                <span class="helper-text">Tự động nhận diện Zalo Bot API (miễn phí, gửi cho tất cả IT).</span>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="setZaloOaUsers">Danh sách Zalo Chat ID cán bộ IT (cách nhau dấu phẩy)</label>
+                <input type="text" id="setZaloOaUsers" placeholder="VD: 6ede9afa66b88fe6d6a9, ...">
+                <span class="helper-text">Mỗi cán bộ IT nhắn "Hi" cho Bot rồi bấm nút lấy Chat ID bên dưới.</span>
+              </div>
               <div class="form-group full">
-                <label class="field-label" for="setZaloWebhook">Zalo Webhook URL (qua Bot Zalo nội bộ, n8n, Make.com, Zapier...)</label>
-                <input type="url" id="setZaloWebhook" placeholder="https://hook.eu2.make.com/... hoặc URL bot Zalo nội bộ">
-                <span class="helper-text">Hệ thống sẽ gửi JSON chứa đầy đủ thông tin phiếu & trường <code>message</code> định dạng sẵn sang Webhook này.</span>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="setZaloOaToken">Zalo OA Access Token (tùy chọn)</label>
-                <input type="password" id="setZaloOaToken" placeholder="Chỉ cần nhập nếu dùng Zalo OA">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="setZaloOaUsers">Zalo OA User IDs (cách nhau dấu phẩy)</label>
-                <input type="text" id="setZaloOaUsers" placeholder="VD: 1234567890123456, ...">
+                <label class="field-label" for="setZaloWebhook">Zalo Webhook URL (tùy chọn — nếu dùng n8n, Make.com...)</label>
+                <input type="url" id="setZaloWebhook" placeholder="Để trống nếu dùng trực tiếp Zalo Bot Token ở trên">
               </div>
             </div>
-            <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+            <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnDiscoverZaloChat" class="btn btn-secondary btn-sm" onclick="handleDiscoverZaloChatIds()">🔍 Lấy Chat ID từ Zalo Bot</button>
               <button type="button" id="btnTestZalo" class="btn btn-secondary btn-sm" onclick="handleTestMessaging('zalo')">💬 Gửi tin thử Zalo</button>
             </div>
           </div>
@@ -1869,7 +1871,7 @@
           emailNhanThongBaoIT: 'benhvienphoibacninhso1@gmail.com',
           maPinQuanTri: '123456',
           choPhepGuiEmail: true,
-          urlWebApp: 'https://bvphoibn1.github.io/cntt/'
+          urlWebApp: 'https://cntt.bvphoibn1.com/'
         },
         departments: OFFICIAL_BV_DEPARTMENTS.slice(),
         staff: [
@@ -3373,6 +3375,40 @@
       } finally {
         btn.disabled = false;
         btn.textContent = '💾 Lưu cài đặt';
+      }
+    }
+
+    async function handleDiscoverZaloChatIds() {
+      const btn = document.getElementById('btnDiscoverZaloChat');
+      const token = document.getElementById('setZaloOaToken').value.trim();
+      if (!token) {
+        showToast('Vui lòng dán Zalo Bot Token trước khi lấy Chat ID.', 'error');
+        return;
+      }
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang quét tin nhắn Bot...';
+      try {
+        const res = await callServer('discoverZaloBotChatIds', appState.authPayload, token);
+        const chats = (res && res.chats) ? res.chats : [];
+        if (!chats.length) {
+          showToast('Bot "' + (res.botName || 'Zalo Bot') + '" kết nối OK nhưng chưa thấy tin nhắn mới. Hãy bảo các cán bộ IT nhắn "Hi" cho Bot rồi bấm lại!', 'info');
+          return;
+        }
+        const input = document.getElementById('setZaloOaUsers');
+        const existing = input.value.split(',').map(s => s.trim()).filter(Boolean);
+        const merged = existing.slice();
+        chats.forEach(c => {
+          if (c.chatId && !merged.includes(c.chatId)) merged.push(c.chatId);
+        });
+        input.value = merged.join(', ');
+        const names = chats.map(c => c.name + ' (' + c.chatId + ')').join(', ');
+        showToast('✅ Đã tìm thấy & thêm ' + chats.length + ' Chat ID: ' + names + '. Hãy bấm Lưu cài đặt!', 'success');
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
       }
     }
 
