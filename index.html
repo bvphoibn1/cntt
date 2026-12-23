@@ -1163,7 +1163,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">🔍 Tra cứu tiến độ xử lý phiếu</h2>
-            <p class="card-desc">Tìm kiếm theo Mã phiếu (VD: IT-20261218-001), Số điện thoại, Tên người gửi hoặc lọc theo Khoa/Phòng.</p>
+            <p class="card-desc">Nhập <b>Mã phiếu</b> (VD: IT-20261223-001), <b>Số điện thoại</b> hoặc <b>Họ tên người gửi</b> để tra cứu tiến độ xử lý phiếu.</p>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="performTrackSearch()">🔄 Tải lại</button>
         </div>
@@ -2048,7 +2048,7 @@
                 },
                 departments: store.departments,
                 staffNames: store.staff.map(s => s.hoTen),
-                recentTickets: store.tickets.map(t => ({ ...t, soDienThoaiMasked: maskPhoneLocal(t.soDienThoai) }))
+                recentTickets: []
               });
             } else if (fnName === 'createTicket') {
               const p = args[0];
@@ -2095,16 +2095,19 @@
             } else if (fnName === 'searchTickets') {
               const q = args[0] || {};
               const kw = String(q.keyword || '').trim().toLowerCase();
+              const kwDigits = kw.replace(/\D/g, '');
+              if (!kw || kw.length < 2) {
+                resolve({ success: true, requireInput: true, tickets: [] });
+                return;
+              }
               const list = store.tickets.filter(t => {
                 if (q.khoa && t.khoaPhong !== q.khoa) return false;
                 if (q.status && t.trangThai !== q.status) return false;
-                if (kw) {
-                  const hay = [t.maPhieu, t.soDienThoai, t.nguoiGui, t.tieuDe, t.khoaPhong, t.nhomSuCo].join(' ').toLowerCase();
-                  if (!hay.includes(kw)) return false;
-                }
-                return true;
+                const phoneDigits = String(t.soDienThoai || '').replace(/\D/g, '');
+                const hay = [t.maPhieu, t.soDienThoai, t.nguoiGui, t.tieuDe].join(' ').toLowerCase();
+                return hay.includes(kw) || (kwDigits.length >= 4 && phoneDigits.includes(kwDigits));
               }).map(t => ({ ...t, soDienThoaiMasked: maskPhoneLocal(t.soDienThoai) }));
-              resolve({ success: true, tickets: list });
+              resolve({ success: true, requireInput: false, tickets: list });
             } else if (fnName === 'verifyAdminPin' || fnName === 'authenticateITUser') {
               const uInput = fnName === 'authenticateITUser' ? String(args[0] || '').trim().toLowerCase() : 'admin';
               const pInput = fnName === 'authenticateITUser' ? String(args[1] || '').trim() : String(args[0] || '').trim();
@@ -2383,8 +2386,8 @@
         document.getElementById('qrBaseUrl').value = detectedUrl;
         renderQrPreview();
 
-        // Hiển thị danh sách tra cứu ban đầu
-        renderTrackCards(appState.publicTickets);
+        // Yêu cầu nhập thông tin trước khi hiển thị phiếu tra cứu
+        renderTrackPrompt();
 
         // Chuyển tab nếu URL chỉ định
         const reqTab = String(appState.initParams.tab || '').toLowerCase();
@@ -2721,24 +2724,42 @@
     /* ============================================================================
      * TAB 2: TRA CỨU TIẾN ĐỘ
      * ============================================================================ */
+    function renderTrackPrompt(warnMsg) {
+      const container = document.getElementById('trackResults');
+      if (!container) return;
+      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">🔍 ${escapeHtml(warnMsg || 'Vui lòng nhập Mã phiếu (VD: IT-20261223-001), Số điện thoại hoặc Họ tên người gửi rồi bấm "Tìm kiếm" để tra cứu tiến độ phiếu.')}</div>`;
+    }
+
     async function performTrackSearch(autoOpenIfExact = false) {
       const container = document.getElementById('trackResults');
-      container.innerHTML = '<div class="empty-state">⏳ Đang tìm kiếm dữ liệu...</div>';
       const query = {
         keyword: document.getElementById('trackKeyword').value.trim(),
         khoa: document.getElementById('trackDept').value,
         status: document.getElementById('trackStatus').value
       };
 
+      if (!query.keyword || query.keyword.length < 2) {
+        appState.publicTickets = [];
+        renderTrackPrompt('Vui lòng nhập Mã phiếu (VD: IT-20261223-001), Số điện thoại hoặc Họ tên (tối thiểu 2 ký tự) rồi bấm "Tìm kiếm".');
+        return;
+      }
+
+      container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">⏳ Đang tìm kiếm dữ liệu...</div>';
+
       try {
         const res = await callServer('searchTickets', query);
-        appState.publicTickets = res.tickets || [];
+        if (res && res.requireInput) {
+          appState.publicTickets = [];
+          renderTrackPrompt();
+          return;
+        }
+        appState.publicTickets = (res && res.tickets) || [];
         renderTrackCards(appState.publicTickets);
         if (autoOpenIfExact && appState.publicTickets.length === 1) {
           openPublicDetailModal(appState.publicTickets[0]);
         }
       } catch (err) {
-        container.innerHTML = `<div class="empty-state">Lỗi tra cứu: ${escapeHtml(err.message)}</div>`;
+        container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Lỗi tra cứu: ${escapeHtml(err.message)}</div>`;
       }
     }
 
