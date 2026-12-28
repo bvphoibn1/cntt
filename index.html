@@ -1073,6 +1073,56 @@
       white-space: nowrap;
     }
 
+    /* FAQ tự khắc phục nhanh, Cảnh báo bảo mật ảnh & Mã thiết bị */
+    .faq-tip-box {
+      margin-top: 10px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: #115e59;
+      line-height: 1.55;
+    }
+    .faq-tip-box ul { margin: 4px 0 0 18px; }
+    .privacy-warn {
+      margin-top: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-align: left;
+    }
+    .asset-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .asset-badge:hover { background: #e0e7ff; }
+    .live-pill-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+
     /* Print Mode (chỉ in phiếu QR cực đẹp trên khổ giấy A4) */
     @media print {
       body { background: #fff !important; }
@@ -1177,6 +1227,7 @@
           <div class="form-group full" style="margin-bottom:18px;">
             <label class="field-label">1. Chọn nhóm sự cố <span class="req">*</span></label>
             <div id="categoryGrid" class="category-grid"></div>
+            <div id="categoryFaqBox" class="faq-tip-box"></div>
             <input type="hidden" id="fCategory" required>
           </div>
 
@@ -1229,6 +1280,11 @@
             </div>
 
             <div class="form-group full">
+              <label class="field-label" for="fAssetCode">Mã thiết bị / Tên máy / Số phòng (không bắt buộc — giúp theo dõi lý lịch máy)</label>
+              <input type="text" id="fAssetCode" placeholder="VD: MAYIN-PK02, MT-XN01 hoặc Phòng 204" maxlength="80">
+            </div>
+
+            <div class="form-group full">
               <label class="field-label" for="fTitle">Tiêu đề sự cố <span class="req">*</span></label>
               <input type="text" id="fTitle" placeholder="VD: Không in được đơn thuốc tại Phòng khám số 2" required maxlength="180">
             </div>
@@ -1244,6 +1300,7 @@
                 <div style="font-size:26px;">📷</div>
                 <div style="font-weight:600;font-size:13.5px;margin-top:4px;">Bấm để chụp ảnh hoặc chọn ảnh từ máy</div>
                 <div class="helper-text">Hỗ trợ JPG, PNG. Hệ thống tự động tối ưu dung lượng để gửi nhanh trên điện thoại.</div>
+                <div class="privacy-warn">⚠️ <b>Lưu ý bảo mật thông tin bệnh nhân:</b> Khi chụp màn hình HIS/EMR, vui lòng che hoặc tránh chụp lộ họ tên, mã bệnh nhân, số CCCD/BHYT.</div>
                 <input type="file" id="fImages" accept="image/*" multiple style="display:none" onchange="handleImageFiles(event)">
               </div>
               <div id="imagePreviewList" class="upload-preview-list"></div>
@@ -1305,6 +1362,10 @@
             <label class="field-label" for="adminPinInput">Mật khẩu</label>
             <input type="password" id="adminPinInput" placeholder="Nhập mật khẩu..." autocomplete="current-password" style="margin-top:4px;" required>
           </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;cursor:pointer;">
+            <input type="checkbox" id="adminRememberMe" checked style="width:16px;height:16px;">
+            <span>Ghi nhớ đăng nhập trên thiết bị này (7 ngày)</span>
+          </label>
           <button type="submit" id="btnAdminLogin" class="btn btn-primary btn-lg" style="margin-top:4px;">Đăng nhập Tổ CNTT</button>
         </form>
         <div id="pinErrorMsg" style="color:var(--danger);font-size:13px;margin-top:10px;display:none;"></div>
@@ -1320,7 +1381,15 @@
               <span class="helper-text">Mặc định gắn tài khoản của bạn khi nhận xử lý phiếu mới</span>
             </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label class="live-pill-toggle" title="Tự động kiểm tra phiếu mới mỗi 60 giây">
+              <input type="checkbox" id="adminAutoRefresh" onchange="toggleAdminAutoRefresh()">
+              <span>⏱️ Tự làm mới (60s)</span>
+            </label>
+            <label class="live-pill-toggle" title="Phát tiếng chuông khi có phiếu mới xuất hiện">
+              <input type="checkbox" id="adminSoundAlert" checked onchange="onAdminSoundToggle()">
+              <span>🔔 Chuông báo mới</span>
+            </label>
             <button class="btn btn-secondary btn-sm" onclick="loadAdminData()">🔄 Làm mới</button>
             <button class="btn btn-secondary btn-sm" id="btnFilterMyTickets" onclick="toggleMyTicketsFilter()">📌 Phiếu của tôi</button>
             <button class="btn btn-secondary btn-sm admin-only-btn" onclick="openStaffAccountsModal()">👥 Tài khoản IT</button>
@@ -1454,6 +1523,11 @@
             <select id="qrDeptSelect" onchange="renderQrPreview()">
               <option value="">-- Mã QR chung toàn Bệnh viện --</option>
             </select>
+          </div>
+
+          <div class="form-group full" id="qrAssetInputWrap">
+            <label class="field-label" for="qrAssetInput">Mã thiết bị / Tên máy (tùy chọn — in tem QR dán trực tiếp lên máy tính/máy in để lưu lý lịch sửa chữa)</label>
+            <input type="text" id="qrAssetInput" placeholder="Để trống nếu in mã QR chung của Khoa/Phòng. VD: MAYIN-PK02" oninput="renderQrPreview()">
           </div>
         </div>
 
@@ -1698,6 +1772,11 @@
             </div>
 
             <div class="form-group full">
+              <label class="field-label" for="editMaThietBi">Mã thiết bị / Số phòng (tùy chọn — để theo dõi lý lịch máy)</label>
+              <input type="text" id="editMaThietBi" placeholder="VD: MAYIN-PK02, MT-XN01..." maxlength="80">
+            </div>
+
+            <div class="form-group full">
               <label class="field-label" for="editGhiChu">Ghi chú xử lý / Nguyên nhân / Giải pháp</label>
               <textarea id="editGhiChu" placeholder="Ghi lại kết quả kiểm tra, linh kiện đã thay hoặc hướng dẫn khắc phục..."></textarea>
             </div>
@@ -1800,9 +1879,9 @@
               <input type="url" id="setWebAppUrl" placeholder="https://script.google.com/macros/s/.../exec">
             </div>
             <div class="form-group full">
-              <label class="field-label" for="setBgdKey">👔 Mật khẩu đăng nhập trang Ban Giám đốc (mặc định: BGD2026)</label>
-              <input type="password" id="setBgdKey" placeholder="Nhập mật khẩu xem báo cáo của Ban Giám đốc" required minlength="4">
-              <span class="helper-text">Mật khẩu được lưu bảo mật riêng trên Google Sheets, không gắn lên đường link <code>/cntt/bgd/</code>.</span>
+              <label class="field-label" for="setBgdKey">👔 Mật khẩu đăng nhập trang Ban Giám đốc (để trống nếu giữ nguyên)</label>
+              <input type="password" id="setBgdKey" placeholder="Nhập mật khẩu mới (>= 4 ký tự) hoặc để trống giữ nguyên" minlength="4">
+              <span class="helper-text" id="setBgdKeyHint">Mật khẩu được mã hóa SHA-256 trên Google Sheets, không gắn lên đường link <code>/bgd/</code>.</span>
             </div>
           </div>
 
@@ -1819,6 +1898,10 @@
               <label class="field-label" for="setItEmails">Email Tổ CNTT nhận thông báo (nhiều email cách nhau dấu phẩy)</label>
               <input type="text" id="setItEmails" placeholder="cntt@bvphoibn1.vn, totruong.it@gmail.com">
             </div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:#334155;margin-top:8px;">
+              <input type="checkbox" id="setEmailUrgentOnly" style="width:15px;height:15px;">
+              <span><b>Tiết kiệm hạn mức Gmail (100 mail/ngày):</b> Chỉ gửi Email cho IT khi phiếu <b>Khẩn cấp</b> (Zalo Bot vẫn báo tất cả phiếu; người gửi có nhập Email vẫn nhận phản hồi bình thường).</span>
+            </label>
           </div>
 
           <!-- Kênh 2: Telegram Bot -->
@@ -1883,12 +1966,28 @@
               <div class="settings-section-title">⏰ Cảnh báo quá hạn SLA &amp; Tổng kết 16h15 hàng ngày <span class="badge st-done">Tự động qua Zalo Bot</span></div>
             </div>
             <div style="font-size:12.5px;color:#334155;line-height:1.55;">
-              <div>• <b>Báo cáo cuối ngày (16h15):</b> Tự động gửi thống kê phiếu trong ngày, danh sách phiếu còn tồn và điểm hài lòng tới toàn bộ cán bộ IT.</div>
-              <div>• <b>Cảnh báo quá hạn tiếp nhận (SLA):</b> Nhắc tự động khi phiếu <i>Mới tạo</i> chưa được nhận (<b>Khẩn cấp</b> &gt; 15 phút, <b>Cao</b> &gt; 60 phút, <b>Trung bình</b> &gt; 4 giờ).</div>
+              <div>• <b>Báo cáo cuối ngày (16h15):</b> Tự động gửi thống kê phiếu trong ngày, phiếu tồn đọng &amp; điểm hài lòng tới Zalo IT.</div>
+              <div>• <b>Cảnh báo quá hạn (SLA):</b> Nhắc phiếu <i>Mới tạo</i> chưa nhận (<b>Khẩn cấp</b> &gt; 15p, <b>Cao</b> &gt; 60p, <b>TB</b> &gt; 4h), phiếu <i>Đang xử lý</i> treo &gt; <b>24h</b> và <i>Chờ linh kiện</i> &gt; <b>7 ngày</b>.</div>
+              <div>• <b>Lệnh nhanh trên Zalo Bot:</b> Nhắn <code>/ton</code>, <code>/homnay</code>, <code>/nhan IT-...</code>, <code>/xong IT-... ghi chú</code> hoặc <code>/huy</code>.</div>
             </div>
             <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
               <button type="button" id="btnManualSla" class="btn btn-secondary btn-sm" onclick="handleManualSlaCheck()">⏰ Kiểm tra quá hạn SLA</button>
               <button type="button" id="btnManualSummary" class="btn btn-primary btn-sm" onclick="handleManualDailySummary()">📊 Gửi thử tổng kết 16h15</button>
+            </div>
+          </div>
+
+          <!-- Bảo mật SHA-256, Sao lưu Drive & Chốt sổ năm -->
+          <div class="settings-section" style="background:#f8fafc;border-color:#cbd5e1;">
+            <div class="settings-section-head">
+              <div class="settings-section-title">🔒 Bảo mật dữ liệu &amp; Sao lưu tự động <span class="badge st-progress">Sao lưu định kỳ ngày 01 hàng tháng</span></div>
+            </div>
+            <div style="font-size:12.5px;color:#334155;line-height:1.55;margin-bottom:10px;">
+              <div>• Hệ thống tự động sao lưu Google Sheets vào thư mục Drive <b>Backup_IT_Helpdesk_BVPBN1</b> ngày 01 hàng tháng (giữ 12 bản gần nhất) và tự khóa tạm 5 phút nếu nhập sai mật khẩu quá 5 lần.</div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnMigratePass" class="btn btn-secondary btn-sm" onclick="handleMigratePasswords()">🔒 Mã hóa MK (SHA-256)</button>
+              <button type="button" id="btnArchiveYear" class="btn btn-secondary btn-sm" onclick="handleArchiveYear()">📦 Chốt sổ năm cũ</button>
+              <button type="button" id="btnManualBackup" class="btn btn-primary btn-sm" onclick="handleManualBackup()">💾 Sao lưu Drive ngay</button>
             </div>
           </div>
 
@@ -1976,6 +2075,20 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL: LỊCH SỬ SỬA CHỮA THIẾT BỊ ===================== -->
+  <div id="assetHistoryModal" class="modal-overlay" onclick="if(event.target===this) closeModal('assetHistoryModal')">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-header">
+        <div class="modal-title" id="assetHistoryTitle">🏷️ Lý lịch sửa chữa thiết bị</div>
+        <button class="modal-close" onclick="closeModal('assetHistoryModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="assetHistoryBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('assetHistoryModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
@@ -1998,6 +2111,49 @@
       { name: 'Chữ ký số / Tài khoản / Email công vụ', icon: '🔐' },
       { name: 'Camera / Tổng đài / Thiết bị khác', icon: '📹' }
     ];
+
+    const CATEGORY_FAQ = {
+      'Phần mềm HIS / Bệnh án điện tử (EMR)': [
+        'Thử đăng xuất và mở lại phần mềm HIS (hoặc bấm phím F5 / tải lại biểu mẫu).',
+        'Kiểm tra biểu tượng mạng góc dưới bên phải màn hình máy tính có dấu gạch chéo/vàng không.',
+        'Nếu lỗi ký số trên HIS, rút ra cắm lại USB Token và kiểm tra phần mềm ký số đã mở.'
+      ],
+      'Phần mềm Xét nghiệm (LIS)': [
+        'Kiểm tra máy xét nghiệm và máy tính trạm LIS đều đã kết nối cùng mạng nội bộ.',
+        'Kiểm tra dây cáp kết nối COM/USB giữa máy xét nghiệm và máy tính xem có bị lỏng không.',
+        'Chụp rõ ảnh mã barcode ống nghiệm hoặc màn hình báo lỗi để IT xử lý ngay.'
+      ],
+      'Hệ thống Chẩn đoán hình ảnh (PACS)': [
+        'Kiểm tra xem ca chụp đã được đẩy xong từ máy X-quang/CT sang máy chủ DICOM chưa.',
+        'Thử tải lại danh sách bệnh nhân theo đúng ngày chỉ định trên trình duyệt PACS.',
+        'Ghi rõ mã bệnh nhân (ẩn họ tên khi chụp ảnh) và tên máy chụp bị chậm/lỗi.'
+      ],
+      'Cổng BHYT / Đẩy dữ liệu XML': [
+        'Kiểm tra bảng thông báo mã lỗi cụ thể (thiếu mã giường, mã thuốc, mã dịch vụ kỹ thuật hay sai ngày ra viện).',
+        'Kiểm tra USB Token chữ ký số đơn vị đã cắm đúng cổng và nhận chứng thư số chưa.',
+        'Ghi rõ đợt thanh toán / số lượng hồ sơ bị cảnh báo.'
+      ],
+      'Máy tính / Máy in / Máy quét mã vạch': [
+        'Kiểm tra đèn nguồn, dây nguồn và cáp USB nối từ máy in / máy quét vào thùng máy tính.',
+        'Nếu máy in báo kẹt giấy hoặc hết giấy: tắt nguồn 10 giây, gỡ nhẹ giấy kẹt theo chiều ra rồi bật lại.',
+        'Ghi thêm Mã thiết bị / số phòng để Tổ CNTT mang sẵn đúng loại mực hoặc linh kiện dự phòng.'
+      ],
+      'Mạng LAN / Wifi / Internet': [
+        'Kiểm tra đầu dây mạng RJ45 phía sau máy tính xem đèn xanh/cam có sáng nhấp nháy không.',
+        'Thử kiểm tra máy tính bên cạnh cùng phòng xem bị mất riêng 1 máy hay mất cả khoa.',
+        'Nếu dùng Wifi, tắt và bật lại Wifi hoặc chọn đúng mạng nội bộ của khoa.'
+      ],
+      'Chữ ký số / Tài khoản / Email công vụ': [
+        'Rút USB Token chữ ký số cắm sang cổng USB phía sau máy tính để cấp nguồn ổn định.',
+        'Kiểm tra phím CapsLock / bộ gõ Tiếng Việt (Unikey) khi nhập mật khẩu hoặc mã PIN.',
+        'Lưu ý: Không nhập sai mã PIN USB Token quá 5 lần liên tiếp để tránh khóa Token.'
+      ],
+      'Camera / Tổng đài / Thiết bị khác': [
+        'Kiểm tra nguồn điện ổ cắm, đèn báo tín hiệu trên điện thoại bàn / đầu ghi / thiết bị.',
+        'Ghi rõ vị trí phòng, số máy lẻ hoặc góc camera đang mất tín hiệu.',
+        'Chụp ảnh mặt trước thiết bị nếu có báo đèn đỏ hoặc mã lỗi.'
+      ]
+    };
 
     const appState = {
       initParams: { khoa: '', tab: '', ma: '', webAppUrl: '' },
@@ -2026,12 +2182,23 @@
       pendingRatingStar: 5,
       authPayload: (function () {
         try {
-          const raw = sessionStorage.getItem('it_auth_session');
-          return raw ? JSON.parse(raw) : null;
+          const rawSess = sessionStorage.getItem('it_auth_session');
+          if (rawSess) return JSON.parse(rawSess);
+          const rawRem = localStorage.getItem('it_auth_remember');
+          if (rawRem) {
+            const obj = JSON.parse(rawRem);
+            if (obj && obj.expiresAt && obj.expiresAt > Date.now() && obj.auth) {
+              return obj.auth;
+            }
+            localStorage.removeItem('it_auth_remember');
+          }
+          return null;
         } catch (e) { return null; }
       })(),
       currentUser: null,
       adminLoggedIn: false,
+      adminAutoTimer: null,
+      knownAdminTicketIds: null,
       onlyMyTickets: false,
       pendingAdminTab: 'admin',
       uploadedImages: [], // { name, dataUrl }
@@ -2291,7 +2458,11 @@
                 thoiGianTiepNhan: '',
                 thoiGianHoanThanh: '',
                 ghiChuXuLy: '',
-                capNhatCuoi: nowStr
+                capNhatCuoi: nowStr,
+                danhGiaSao: 0,
+                gopYDanhGia: '',
+                thoiGianDanhGia: '',
+                maThietBi: p.maThietBi || ''
               };
               store.tickets.unshift(newT);
               saveDemoStore(store);
@@ -2391,6 +2562,7 @@
               t.trangThai = p.trangThai || t.trangThai;
               t.nguoiXuLy = p.nguoiXuLy !== undefined ? p.nguoiXuLy : t.nguoiXuLy;
               t.ghiChuXuLy = p.ghiChuXuLy !== undefined ? p.ghiChuXuLy : t.ghiChuXuLy;
+              if (p.maThietBi !== undefined) t.maThietBi = String(p.maThietBi || '').trim();
               if (!t.thoiGianTiepNhan && (t.trangThai === 'Đang xử lý' || t.trangThai === 'Hoàn thành' || t.nguoiXuLy)) {
                 t.thoiGianTiepNhan = nowStr;
               }
@@ -2478,6 +2650,19 @@
               resolve({ success: true, message: '✅ [Demo] Đã giả lập gửi báo cáo tổng kết cuối ngày 16h15 qua Zalo Bot!' });
             } else if (fnName === 'runManualSlaCheck') {
               resolve({ success: true, message: '✅ [Demo] Đã kiểm tra SLA các phiếu chưa tiếp nhận!' });
+            } else if (fnName === 'deleteTicket') {
+              const [, code] = args;
+              const idx = store.tickets.findIndex(x => x.maPhieu === code);
+              if (idx === -1) throw new Error('Không tìm thấy phiếu ' + code);
+              store.tickets.splice(idx, 1);
+              saveDemoStore(store);
+              resolve({ success: true, maPhieu: code });
+            } else if (fnName === 'runBackupSpreadsheet') {
+              resolve({ success: true, message: '💾 [Demo] Đã giả lập sao lưu Google Sheets vào Drive!' });
+            } else if (fnName === 'archiveOldTicketsByYear') {
+              resolve({ success: true, archivedCount: 0, message: '📦 [Demo] Đã giả lập chốt sổ năm ' + args[1] + '!' });
+            } else if (fnName === 'migratePasswordsToHash') {
+              resolve({ success: true, message: '🔒 [Demo] Đã mã hóa mật khẩu SHA-256!' });
             } else if (fnName === 'changeOwnPassword') {
               const [auth, newPass] = args;
               const st = (store.staff || []).find(s => s.username === auth.username);
@@ -2599,6 +2784,7 @@
         const sp = new URLSearchParams(window.location.search);
         appState.initParams = {
           khoa: sp.get('khoa') || '',
+          tb: sp.get('tb') || '',
           tab: sp.get('tab') || '',
           ma: sp.get('ma') || '',
           key: sp.get('key') || '',
@@ -2627,6 +2813,9 @@
         // Xử lý URL params từ mã QR hoặc link email
         if (appState.initParams.khoa) {
           applyQrDepartment(appState.initParams.khoa);
+        }
+        if (appState.initParams.tb && document.getElementById('fAssetCode')) {
+          document.getElementById('fAssetCode').value = appState.initParams.tb;
         }
 
         // URL Web App cho tab in mã QR
@@ -2673,6 +2862,19 @@
       }
     }
 
+    function renderCategoryFaq(catName) {
+      const box = document.getElementById('categoryFaqBox');
+      if (!box) return;
+      const tips = CATEGORY_FAQ[catName];
+      if (!tips || !tips.length) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'block';
+      box.innerHTML = '<b>💡 Gợi ý tự kiểm tra nhanh (30 giây) trước khi gửi phiếu:</b><ul>' +
+        tips.map(t => '<li>' + escapeHtml(t) + '</li>').join('') + '</ul>';
+    }
+
     function renderCategoryGrid() {
       const grid = document.getElementById('categoryGrid');
       grid.innerHTML = CATEGORY_META.map((c, idx) => `
@@ -2682,12 +2884,15 @@
         </div>
       `).join('');
       document.getElementById('fCategory').value = CATEGORY_META[0].name;
+      renderCategoryFaq(CATEGORY_META[0].name);
     }
 
     function selectCategory(el) {
       document.querySelectorAll('.cat-option').forEach(x => x.classList.remove('selected'));
       el.classList.add('selected');
-      document.getElementById('fCategory').value = el.getAttribute('data-cat');
+      const cat = el.getAttribute('data-cat');
+      document.getElementById('fCategory').value = cat;
+      renderCategoryFaq(cat);
     }
 
     function selectPriority(prio) {
@@ -2851,6 +3056,7 @@
         emailNguoiGui: document.getElementById('fEmail').value.trim(),
         nhomSuCo: document.getElementById('fCategory').value.trim(),
         mucDoUuTien: document.getElementById('fPriority').value.trim(),
+        maThietBi: (document.getElementById('fAssetCode') && document.getElementById('fAssetCode').value.trim()) || '',
         tieuDe: document.getElementById('fTitle').value.trim(),
         moTa: document.getElementById('fDesc').value.trim(),
         images: appState.uploadedImages
@@ -2907,6 +3113,9 @@
     function resetTicketForm(keepReporter = false) {
       document.getElementById('fTitle').value = '';
       document.getElementById('fDesc').value = '';
+      if (!appState.initParams.tb && document.getElementById('fAssetCode')) {
+        document.getElementById('fAssetCode').value = '';
+      }
       appState.uploadedImages = [];
       renderImagePreviews();
       selectPriority('Trung bình');
@@ -3111,6 +3320,7 @@
         <div class="detail-list">
           <div class="detail-key">Khoa / Phòng:</div>
           <div class="detail-val"><b>${escapeHtml(t.khoaPhong)}</b></div>
+          ${t.maThietBi ? `<div class="detail-key">Mã thiết bị / Vị trí:</div><div class="detail-val"><span class="asset-badge" style="cursor:default;">🏷️ ${escapeHtml(t.maThietBi)}</span></div>` : ''}
           <div class="detail-key">Người yêu cầu:</div>
           <div class="detail-val">${escapeHtml(t.nguoiGui)} (${escapeHtml(t.soDienThoaiMasked || t.soDienThoai || '')})</div>
           <div class="detail-key">Nhóm sự cố:</div>
@@ -3236,6 +3446,15 @@
         if (res && res.success) {
           appState.authPayload = { username: username, password: password };
           sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
+          const remEl = document.getElementById('adminRememberMe');
+          if (remEl && remEl.checked) {
+            localStorage.setItem('it_auth_remember', JSON.stringify({
+              auth: appState.authPayload,
+              expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+            }));
+          } else {
+            localStorage.removeItem('it_auth_remember');
+          }
           document.getElementById('adminPinInput').value = '';
           await onAdminAuthenticated(res.user);
         } else {
@@ -3257,26 +3476,99 @@
     }
 
     function logoutAdmin() {
+      if (appState.adminAutoTimer) {
+        clearInterval(appState.adminAutoTimer);
+        appState.adminAutoTimer = null;
+      }
+      const autoEl = document.getElementById('adminAutoRefresh');
+      if (autoEl) autoEl.checked = false;
+      appState.knownAdminTicketIds = null;
       appState.adminLoggedIn = false;
       appState.authPayload = null;
       appState.currentUser = null;
       appState.onlyMyTickets = false;
       appState.pendingAdminTab = 'admin';
       sessionStorage.removeItem('it_auth_session');
+      localStorage.removeItem('it_auth_remember');
       document.getElementById('adminDashboardView').style.display = 'none';
       document.getElementById('adminLockView').style.display = 'block';
       applyRoleNavigationMode();
       applyInitialPaneImmediately();
     }
 
-    async function loadAdminData() {
+    function playNewTicketChime(isUrgent) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = isUrgent ? [880, 1175, 880, 1175] : [660, 880];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.14, ctx.currentTime + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.16);
+          osc.stop(ctx.currentTime + i * 0.16 + 0.16);
+        });
+      } catch (e) {}
+    }
+
+    function onAdminSoundToggle() {
+      const el = document.getElementById('adminSoundAlert');
+      if (el && el.checked) {
+        playNewTicketChime(false);
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      }
+    }
+
+    function toggleAdminAutoRefresh() {
+      if (appState.adminAutoTimer) {
+        clearInterval(appState.adminAutoTimer);
+        appState.adminAutoTimer = null;
+      }
+      if (document.getElementById('adminAutoRefresh').checked) {
+        appState.adminAutoTimer = setInterval(() => {
+          const pane = document.getElementById('tab-admin');
+          if (pane && pane.classList.contains('active') && appState.adminLoggedIn) {
+            loadAdminData(true);
+          }
+        }, 60000);
+        showToast('⏱️ Đã bật tự động cập nhật phiếu mới mỗi 60 giây.', 'success');
+      }
+    }
+
+    async function loadAdminData(isSilentAuto = false) {
       try {
         const res = await callServer('getAdminData', appState.authPayload);
         if (res.currentUser) {
           appState.currentUser = res.currentUser;
           updateCurrentUserUi();
         }
-        appState.adminTickets = res.tickets || [];
+        const incoming = res.tickets || [];
+        if (appState.knownAdminTicketIds !== null && incoming.length > 0) {
+          const newlyAdded = incoming.filter(t => !appState.knownAdminTicketIds.has(t.maPhieu));
+          if (newlyAdded.length > 0) {
+            const hasUrgent = newlyAdded.some(t => t.mucDoUuTien === 'Khẩn cấp');
+            const soundOn = document.getElementById('adminSoundAlert') && document.getElementById('adminSoundAlert').checked;
+            if (soundOn) playNewTicketChime(hasUrgent);
+            showToast(`🔔 Có ${newlyAdded.length} phiếu CNTT mới (${newlyAdded[0].maPhieu} — ${newlyAdded[0].khoaPhong})!`, hasUrgent ? 'error' : 'success');
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try {
+                new Notification('🔔 Phiếu IT mới: ' + newlyAdded[0].maPhieu, {
+                  body: newlyAdded[0].khoaPhong + ': ' + newlyAdded[0].tieuDe
+                });
+              } catch (e) {}
+            }
+          }
+        }
+        appState.knownAdminTicketIds = new Set(incoming.map(t => t.maPhieu));
+        appState.adminTickets = incoming;
         appState.staff = res.staff || [];
         appState.staffAccounts = res.staffAccounts || [];
         appState.adminSettings = res.settings || {};
@@ -3521,7 +3813,7 @@
         if (staff === '__UNASSIGNED__' && t.nguoiXuLy) return false;
         if (staff && staff !== '__UNASSIGNED__' && t.nguoiXuLy !== staff) return false;
         if (q) {
-          const hay = [t.maPhieu, t.khoaPhong, t.nguoiGui, t.soDienThoai, t.tieuDe, t.moTa, t.nhomSuCo, t.nguoiXuLy].join(' ').toLowerCase();
+          const hay = [t.maPhieu, t.khoaPhong, t.nguoiGui, t.soDienThoai, t.tieuDe, t.moTa, t.nhomSuCo, t.nguoiXuLy, t.maThietBi].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -3538,6 +3830,7 @@
         return;
       }
 
+      const isAdminRole = !!(appState.currentUser && appState.currentUser.vaiTro === 'Admin');
       tbody.innerHTML = list.map(t => {
         const isClosed = (t.trangThai === 'Hoàn thành' || t.trangThai === 'Hủy');
         const canQuickAccept = !t.nguoiXuLy && !isClosed && appState.currentUser && !appState.currentUser.isMasterAdmin;
@@ -3555,7 +3848,7 @@
             </div>
           </td>
           <td style="max-width:300px;">
-            <div style="margin-bottom:4px;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span></div>
+            <div style="margin-bottom:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span>${t.maThietBi ? `<span class="asset-badge" title="Xem lý lịch sửa chữa thiết bị này" onclick="openAssetHistoryModal('${escapeAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span>` : ''}</div>
             <div style="font-weight:700;color:var(--text);">${escapeHtml(t.tieuDe)}</div>
             ${t.imageLinks && t.imageLinks.length ? `<div style="font-size:11.5px;color:var(--primary-dark);margin-top:3px;">📷 ${t.imageLinks.length} ảnh đính kèm</div>` : ''}
           </td>
@@ -3569,10 +3862,62 @@
             ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:#0284c7;color:#0369a1;" title="Chuyển phiếu sang cán bộ IT khác" onclick="openTransferModal('${escapeAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
             <button class="btn btn-secondary btn-sm" style="margin-right:4px;" title="In phiếu kiểm tra / Đề xuất linh kiện A4/A5" onclick="printTicketReport('${escapeAttr(t.maPhieu)}')">🖨️ In</button>
             <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeAttr(t.maPhieu)}')">✏️ Xử lý</button>
+            ${isAdminRole ? `<button class="btn btn-secondary btn-sm" style="margin-left:4px;color:var(--danger);" title="Xóa phiếu lỗi / phiếu test (Chỉ Admin)" onclick="confirmDeleteTicket('${escapeAttr(t.maPhieu)}')">🗑️</button>` : ''}
           </td>
         </tr>
       `;
       }).join('');
+    }
+
+    async function confirmDeleteTicket(maPhieu) {
+      if (!confirm(`⚠️ Bạn có chắc muốn XÓA VĨNH VIỄN phiếu "${maPhieu}" khỏi Google Sheets?\n(Chỉ nên dùng cho phiếu thử nghiệm hoặc gửi trùng lỗi.)`)) {
+        return;
+      }
+      try {
+        const res = await callServer('deleteTicket', appState.authPayload, maPhieu);
+        if (res && res.success) {
+          appState.adminTickets = appState.adminTickets.filter(x => x.maPhieu !== maPhieu);
+          if (appState.knownAdminTicketIds) appState.knownAdminTicketIds.delete(maPhieu);
+          renderAdminKpis();
+          renderAdminCharts();
+          renderAdminTable();
+          showToast('🗑️ Đã xóa phiếu ' + maPhieu + ' khỏi hệ thống.', 'success');
+        }
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      }
+    }
+
+    function openAssetHistoryModal(maThietBi) {
+      const code = String(maThietBi || '').trim();
+      if (!code) return;
+      const source = (appState.adminTickets && appState.adminTickets.length) ? appState.adminTickets : (appState.bgdTickets || []);
+      const matches = source.filter(t => String(t.maThietBi || '').trim().toLowerCase() === code.toLowerCase());
+      document.getElementById('assetHistoryTitle').textContent = `🏷️ Lý lịch sửa chữa thiết bị: ${code} (${matches.length} lần)`;
+      if (!matches.length) {
+        document.getElementById('assetHistoryBody').innerHTML = '<div class="empty-state">Chưa có lịch sử sửa chữa cho thiết bị này.</div>';
+      } else {
+        document.getElementById('assetHistoryBody').innerHTML = `
+          <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#312e81;">
+            📊 Thiết bị <b>${escapeHtml(code)}</b> đã ghi nhận <b>${matches.length}</b> lượt báo hỏng / bảo trì.
+            ${matches.length >= 3 ? '<br><b style="color:#b91c1c;">⚠️ Lưu ý:</b> Thiết bị hỏng từ 3 lần trở lên — có thể làm căn cứ đề xuất kiểm định hoặc thay thế mới.' : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${matches.map(t => `
+              <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;">
+                <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="tc-id">${escapeHtml(t.maPhieu)}</span>
+                  <div style="display:flex;gap:4px;">${renderPriorityBadge(t.mucDoUuTien)}${renderStatusBadge(t.trangThai)}</div>
+                </div>
+                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(t.tieuDe)}</div>
+                <div style="font-size:12px;color:#475569;margin-top:3px;">🕒 ${escapeHtml(t.thoiGianTao)} • 🏥 ${escapeHtml(t.khoaPhong)} • 🛠️ ${escapeHtml(t.nguoiXuLy || 'Chưa phân công')}</div>
+                ${t.ghiChuXuLy ? `<div style="font-size:12px;background:#f8fafc;padding:6px 8px;border-radius:6px;margin-top:5px;border:1px solid var(--border);">${escapeHtml(t.ghiChuXuLy).replace(/\n/g, '<br>')}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      openModal('assetHistoryModal');
     }
 
     async function quickAcceptTicket(maPhieu, btnEl) {
@@ -3626,6 +3971,7 @@
       document.getElementById('adminEditTitle').textContent = 'Xử lý phiếu ' + t.maPhieu;
       document.getElementById('editMaPhieu').value = t.maPhieu;
       document.getElementById('editMucDoUuTien').value = t.mucDoUuTien;
+      if (document.getElementById('editMaThietBi')) document.getElementById('editMaThietBi').value = t.maThietBi || '';
       document.getElementById('editGhiChu').value = t.ghiChuXuLy || '';
       document.getElementById('editSendEmail').checked = true;
 
@@ -3680,6 +4026,7 @@
         trangThai: document.getElementById('editTrangThai').value,
         mucDoUuTien: document.getElementById('editMucDoUuTien').value,
         nguoiXuLy: document.getElementById('editNguoiXuLy').value,
+        maThietBi: (document.getElementById('editMaThietBi') && document.getElementById('editMaThietBi').value.trim()) || '',
         ghiChuXuLy: document.getElementById('editGhiChu').value.trim(),
         sendNotification: document.getElementById('editSendEmail').checked
       };
@@ -3801,6 +4148,7 @@
       document.getElementById('setWebAppUrl').value = s.urlWebApp || appState.config.webAppUrl || '';
       document.getElementById('setNewPin').value = '';
       document.getElementById('setEnableEmail').checked = s.choPhepGuiEmail !== false;
+      if (document.getElementById('setEmailUrgentOnly')) document.getElementById('setEmailUrgentOnly').checked = !!s.emailChiKhanCap;
       document.getElementById('setEnableTelegram').checked = !!s.choPhepGuiTelegram;
       document.getElementById('setTelegramToken').value = s.telegramBotToken || '';
       document.getElementById('setTelegramChatId').value = s.telegramChatId || '';
@@ -3808,7 +4156,13 @@
       document.getElementById('setZaloWebhook').value = s.zaloWebhookUrl || '';
       document.getElementById('setZaloOaToken').value = s.zaloOaAccessToken || '';
       document.getElementById('setZaloOaUsers').value = s.zaloOaUserIds || '';
-      document.getElementById('setBgdKey').value = s.maXemBGD !== undefined ? s.maXemBGD : 'BGD2026';
+      document.getElementById('setBgdKey').value = s.bgdPasswordHashed ? '' : (s.maXemBGD || '');
+      const bgdHint = document.getElementById('setBgdKeyHint');
+      if (bgdHint) {
+        bgdHint.innerHTML = s.bgdPasswordHashed
+          ? '🔒 Mật khẩu Ban Giám đốc đã được mã hóa SHA-256. <b>Để trống</b> nếu muốn giữ nguyên.'
+          : 'Mật khẩu lưu riêng trên Google Sheets, không gắn lên đường link <code>/bgd/</code>.';
+      }
       openModal('settingsModal');
     }
 
@@ -3822,6 +4176,7 @@
         emailNhanThongBaoIT: document.getElementById('setItEmails').value.trim(),
         urlWebApp: document.getElementById('setWebAppUrl').value.trim(),
         choPhepGuiEmail: document.getElementById('setEnableEmail').checked,
+        emailChiKhanCap: !!(document.getElementById('setEmailUrgentOnly') && document.getElementById('setEmailUrgentOnly').checked),
         choPhepGuiTelegram: document.getElementById('setEnableTelegram').checked,
         telegramBotToken: document.getElementById('setTelegramToken').value.trim(),
         telegramChatId: document.getElementById('setTelegramChatId').value.trim(),
@@ -3945,6 +4300,61 @@
       try {
         const res = await callServer('runManualSlaCheck', appState.authPayload);
         showToast((res && res.message) || '✅ Đã kiểm tra xong quá hạn SLA!', (res && res.success === false) ? 'error' : 'success');
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    async function handleManualBackup() {
+      const btn = document.getElementById('btnManualBackup');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang sao lưu...';
+      try {
+        const res = await callServer('runBackupSpreadsheet', appState.authPayload);
+        showToast((res && res.message) || '💾 Đã sao lưu bảng tính lên Drive!', 'success');
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    async function handleArchiveYear() {
+      const defaultYear = String(new Date().getFullYear() - 1);
+      const yr = prompt('Nhập năm cần chốt sổ & chuyển phiếu đã Hoàn thành/Hủy sang sheet lưu trữ (VD: 2026, 2027):', defaultYear);
+      if (!yr || !yr.trim()) return;
+      const btn = document.getElementById('btnArchiveYear');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang chốt sổ...';
+      try {
+        const res = await callServer('archiveOldTicketsByYear', appState.authPayload, parseInt(yr.trim(), 10));
+        showToast((res && res.message) || '📦 Đã chốt sổ lưu trữ!', 'success');
+        if (res && res.archivedCount > 0) loadAdminData();
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    async function handleMigratePasswords() {
+      if (!confirm('🔒 Mã hóa toàn bộ mật khẩu đang lưu dạng chữ thường trên Google Sheets (NhanVien_IT & CaiDat) sang chuẩn băm SHA-256?\n\nCác tài khoản vẫn đăng nhập bình thường bằng mật khẩu cũ, nhưng không ai xem Sheet đọc được mật khẩu gốc.')) {
+        return;
+      }
+      const btn = document.getElementById('btnMigratePass');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang mã hóa...';
+      try {
+        const res = await callServer('migratePasswordsToHash', appState.authPayload);
+        showToast((res && res.message) || '🔒 Đã mã hóa mật khẩu SHA-256 thành công!', 'success');
       } catch (err) {
         showToast('❌ ' + err.message, 'error');
       } finally {
@@ -4104,6 +4514,7 @@
         <td class="info-k">Mức độ ưu tiên:</td>
         <td><b>${escapeHtml(t.mucDoUuTien)}</b></td>
       </tr>
+      ${t.maThietBi ? `<tr><td class="info-k">Mã thiết bị / Vị trí:</td><td colspan="3"><b>${escapeHtml(t.maThietBi)}</b></td></tr>` : ''}
       <tr>
         <td class="info-k">KTV phụ trách:</td>
         <td><b>${escapeHtml(t.nguoiXuLy || 'Chưa phân công')}</b></td>
@@ -4254,6 +4665,10 @@
             <label class="field-label" style="font-size:11.5px;">Chuyên môn</label>
             <input type="text" class="sa-spec" value="${escapeAttr(acc.chuyenMon || 'CNTT')}" placeholder="HIS / Máy in / Mạng">
           </div>
+          <div>
+            <label class="field-label" style="font-size:11.5px;">Zalo Chat ID (tự tắt khi Tạm khóa)</label>
+            <input type="text" class="sa-zalo" value="${escapeAttr(acc.zaloChatId || '')}" placeholder="VD: 2fc42240a2144b4a1205">
+          </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <select class="sa-status" style="flex:1;">
               <option value="Hoạt động" ${(acc.trangThai || 'Hoạt động') !== 'Tạm khóa' ? 'selected' : ''}>Hoạt động</option>
@@ -4286,6 +4701,7 @@
         email: r.querySelector('.sa-email').value.trim(),
         soDienThoai: r.querySelector('.sa-phone').value.trim(),
         chuyenMon: r.querySelector('.sa-spec').value.trim(),
+        zaloChatId: (r.querySelector('.sa-zalo') && r.querySelector('.sa-zalo').value.trim()) || '',
         trangThai: r.querySelector('.sa-status').value
       })).filter(a => a.hoTen);
 
@@ -4364,14 +4780,14 @@
         'Mã phiếu', 'Thời gian tạo', 'Khoa / Phòng', 'Người gửi', 'Số điện thoại',
         'Email', 'Nhóm sự cố', 'Mức độ ưu tiên', 'Tiêu đề', 'Mô tả',
         'Trạng thái', 'Nhân viên IT', 'Thời gian tiếp nhận', 'Thời gian hoàn thành', 'Ghi chú xử lý',
-        'Đánh giá (Sao)', 'Góp ý đánh giá'
+        'Đánh giá (Sao)', 'Góp ý đánh giá', 'Mã thiết bị / Vị trí'
       ];
       const csvCell = (v) => '"' + String(v || '').replace(/"/g, '""') + '"';
       const rows = list.map(t => [
         t.maPhieu, t.thoiGianTao, t.khoaPhong, t.nguoiGui, t.soDienThoai,
         t.emailNguoiGui, t.nhomSuCo, t.mucDoUuTien, t.tieuDe, t.moTa,
         t.trangThai, t.nguoiXuLy, t.thoiGianTiepNhan, t.thoiGianHoanThanh, t.ghiChuXuLy,
-        t.danhGiaSao >= 1 ? t.danhGiaSao : '', t.gopYDanhGia || ''
+        t.danhGiaSao >= 1 ? t.danhGiaSao : '', t.gopYDanhGia || '', t.maThietBi || ''
       ].map(csvCell).join(','));
 
       const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
@@ -4901,7 +5317,7 @@
             <div style="font-size:12px;color:var(--text-muted);">📞 ${escapeHtml(t.soDienThoai || '')}</div>
           </td>
           <td style="max-width:260px;">
-            <div style="margin-bottom:4px;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span></div>
+            <div style="margin-bottom:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span>${t.maThietBi ? `<span class="asset-badge" title="Xem lý lịch sửa chữa thiết bị" onclick="openAssetHistoryModal('${escapeAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span>` : ''}</div>
             <div style="font-weight:700;">${escapeHtml(t.tieuDe)}</div>
           </td>
           <td>
@@ -4963,22 +5379,28 @@
     function renderQrPreview() {
       const mode = document.getElementById('qrModeSelect').value;
       const deptWrap = document.getElementById('qrDeptSelectWrap');
+      const assetWrap = document.getElementById('qrAssetInputWrap');
       deptWrap.style.display = mode === 'single' ? 'flex' : 'none';
+      if (assetWrap) assetWrap.style.display = mode === 'single' ? 'flex' : 'none';
 
       const baseUrl = (document.getElementById('qrBaseUrl').value.trim() || window.location.href.split('?')[0]);
+      const assetCode = (mode === 'single' && document.getElementById('qrAssetInput')) ? document.getElementById('qrAssetInput').value.trim() : '';
       const container = document.getElementById('qrPreviewContainer');
 
       let items = [];
       if (mode === 'single') {
         const selectedDept = document.getElementById('qrDeptSelect').value;
-        items = [{ label: selectedDept || 'TOÀN BỆNH VIỆN', khoa: selectedDept }];
+        items = [{ label: selectedDept || 'TOÀN BỆNH VIỆN', khoa: selectedDept, tb: assetCode }];
       } else {
-        items = appState.departments.map(d => ({ label: d, khoa: d }));
+        items = appState.departments.map(d => ({ label: d, khoa: d, tb: '' }));
       }
 
       container.innerHTML = items.map(item => {
-        const targetUrl = item.khoa
-          ? baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'khoa=' + encodeURIComponent(item.khoa)
+        const params = [];
+        if (item.khoa) params.push('khoa=' + encodeURIComponent(item.khoa));
+        if (item.tb) params.push('tb=' + encodeURIComponent(item.tb));
+        const targetUrl = params.length
+          ? baseUrl + (baseUrl.includes('?') ? '&' : '?') + params.join('&')
           : baseUrl;
         const qrMarkup = generateQrSvgMarkup(targetUrl);
 
@@ -4992,7 +5414,7 @@
               </div>
             </div>
             <div class="qr-poster-body">
-              <div class="qr-dept-pill">🏥 ${escapeHtml(item.label)}</div>
+              <div class="qr-dept-pill">🏥 ${escapeHtml(item.label)}${item.tb ? ' — 🏷️ ' + escapeHtml(item.tb) : ''}</div>
               <div>
                 <div class="qr-code-frame">${qrMarkup}</div>
               </div>
@@ -5026,7 +5448,11 @@
     function copyCurrentQrLink() {
       const baseUrl = (document.getElementById('qrBaseUrl').value.trim() || window.location.href.split('?')[0]);
       const dept = document.getElementById('qrDeptSelect').value;
-      const url = dept ? baseUrl + (baseUrl.includes('?') ? '&' : '?') + 'khoa=' + encodeURIComponent(dept) : baseUrl;
+      const tb = (document.getElementById('qrAssetInput') && document.getElementById('qrAssetInput').value.trim()) || '';
+      const params = [];
+      if (dept) params.push('khoa=' + encodeURIComponent(dept));
+      if (tb) params.push('tb=' + encodeURIComponent(tb));
+      const url = params.length ? baseUrl + (baseUrl.includes('?') ? '&' : '?') + params.join('&') : baseUrl;
       copyText(url);
       showToast('Đã sao chép đường dẫn: ' + url, 'success');
     }
