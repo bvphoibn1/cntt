@@ -8,7 +8,13 @@
   <meta property="og:title" content="IT Helpdesk — Bệnh viện Phổi Bắc Ninh số 1">
   <meta property="og:description" content="Gửi yêu cầu hỗ trợ sự cố CNTT (HIS, LIS, PACS, BHYT, Máy tính, Máy in, Mạng) và tra cứu tiến độ xử lý.">
   <meta property="og:image" content="https://cntt.bvphoibn1.com/logo.png">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="IT BVPBN1">
   <link id="appFavicon" rel="icon" type="image/png" href="./logo.png">
+  <link rel="apple-touch-icon" href="./logo.png">
+  <link rel="manifest" href="./manifest.json">
   <script src="./config.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1847,8 +1853,13 @@
               <span id="editAutoAssignHint" class="helper-text" style="color:var(--primary-dark);display:none;"></span>
             </div>
 
-            <div class="form-group full">
-              <label class="field-label" for="editMaThietBi">Mã thiết bị / Số phòng (tùy chọn — để theo dõi lý lịch máy)</label>
+            <div class="form-group">
+              <label class="field-label" for="editKhoaPhong">Khoa / Phòng (chỉnh lại nếu người gửi chọn nhầm)</label>
+              <select id="editKhoaPhong"></select>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="editMaThietBi">Mã thiết bị / Số phòng (tùy chọn)</label>
               <input type="text" id="editMaThietBi" placeholder="VD: MAYIN-PK02, MT-XN01..." maxlength="80">
             </div>
 
@@ -2681,6 +2692,7 @@
               const nowStr = formatNowLocal();
               t.mucDoUuTien = p.mucDoUuTien || t.mucDoUuTien;
               t.trangThai = p.trangThai || t.trangThai;
+              if (p.khoaPhong) t.khoaPhong = String(p.khoaPhong).trim();
               t.nguoiXuLy = p.nguoiXuLy !== undefined ? p.nguoiXuLy : t.nguoiXuLy;
               t.ghiChuXuLy = p.ghiChuXuLy !== undefined ? p.ghiChuXuLy : t.ghiChuXuLy;
               if (p.maThietBi !== undefined) t.maThietBi = String(p.maThietBi || '').trim();
@@ -3030,6 +3042,8 @@
       document.getElementById('qrDeptSelect').innerHTML = '<option value="">-- Mã QR chung toàn Bệnh viện --</option>' + opts;
       const bgdDept = document.getElementById('bgdFilterDept');
       if (bgdDept) bgdDept.innerHTML = '<option value="">Tất cả Khoa / Phòng</option>' + opts;
+      const editDept = document.getElementById('editKhoaPhong');
+      if (editDept) editDept.innerHTML = opts;
     }
 
     function populateAdminCategoryFilter() {
@@ -4180,6 +4194,16 @@
       document.getElementById('adminEditTitle').textContent = 'Xử lý phiếu ' + t.maPhieu;
       document.getElementById('editMaPhieu').value = t.maPhieu;
       document.getElementById('editMucDoUuTien').value = t.mucDoUuTien;
+      const editDeptEl = document.getElementById('editKhoaPhong');
+      if (editDeptEl) {
+        if (t.khoaPhong && !Array.from(editDeptEl.options).some(o => o.value === t.khoaPhong)) {
+          const opt = document.createElement('option');
+          opt.value = t.khoaPhong;
+          opt.textContent = t.khoaPhong;
+          editDeptEl.appendChild(opt);
+        }
+        editDeptEl.value = t.khoaPhong || '';
+      }
       if (document.getElementById('editMaThietBi')) document.getElementById('editMaThietBi').value = t.maThietBi || '';
       document.getElementById('editGhiChu').value = t.ghiChuXuLy || '';
       document.getElementById('editSendEmail').checked = true;
@@ -4232,6 +4256,7 @@
       const btn = document.getElementById('btnAdminSaveTicket');
       const payload = {
         maPhieu: document.getElementById('editMaPhieu').value,
+        khoaPhong: (document.getElementById('editKhoaPhong') && document.getElementById('editKhoaPhong').value) || '',
         trangThai: document.getElementById('editTrangThai').value,
         mucDoUuTien: document.getElementById('editMucDoUuTien').value,
         nguoiXuLy: document.getElementById('editNguoiXuLy').value,
@@ -4409,7 +4434,16 @@
       btn.textContent = '⏳ Đang lưu...';
       try {
         await callServer('saveSettings', appState.authPayload, payload);
-        appState.adminSettings = { ...appState.adminSettings, ...payload };
+        const kept = { ...appState.adminSettings, ...payload };
+        if (!payload.telegramBotToken) kept.telegramBotToken = '';
+        else { kept.hasTelegramToken = true; kept.telegramBotTokenMasked = '***'; }
+        if (!payload.zaloOaAccessToken) kept.zaloOaAccessToken = '';
+        else { kept.hasZaloToken = true; kept.zaloOaAccessTokenMasked = '***'; }
+        if (payload.maXemBGD && payload.maXemBGD.length >= 4) {
+          kept.bgdPasswordHashed = true;
+          kept.maXemBGD = '';
+        }
+        appState.adminSettings = kept;
         appState.config.tenBenhVien = payload.tenBenhVien;
         appState.config.hotlineIT = payload.hotlineIT;
         appState.config.webAppUrl = payload.urlWebApp;
