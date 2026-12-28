@@ -1551,7 +1551,10 @@
             <div class="form-group full">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <label class="field-label" for="editNguoiXuLy">Nhân viên CNTT phụ trách xử lý</label>
-                <button type="button" id="btnAssignToMe" class="btn btn-secondary btn-sm" style="display:none;padding:4px 10px;font-size:12px;" onclick="assignEditModalToCurrentUser()">🙋 Nhận về cho tôi</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="btnAssignToMe" class="btn btn-secondary btn-sm" style="display:none;padding:4px 10px;font-size:12px;" onclick="assignEditModalToCurrentUser()">🙋 Nhận về cho tôi</button>
+                  <button type="button" id="btnTransferFromEdit" class="btn btn-secondary btn-sm" style="padding:4px 10px;font-size:12px;border-color:#0284c7;color:#0369a1;" onclick="openTransferFromEditModal()">🔁 Chuyển người khác</button>
+                </div>
               </div>
               <select id="editNguoiXuLy">
                 <option value="">-- Chưa phân công --</option>
@@ -1578,6 +1581,54 @@
               <button type="button" class="btn btn-secondary" onclick="closeModal('adminEditModal')">Hủy</button>
               <button type="submit" id="btnAdminSaveTicket" class="btn btn-primary">💾 Lưu cập nhật</button>
             </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: CHUYỂN GIAO PHIẾU SANG IT KHÁC ===================== -->
+  <div id="transferModal" class="modal-overlay" onclick="if(event.target===this) closeModal('transferModal')">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <div class="modal-title" id="transferModalTitle">🔁 Chuyển giao phiếu xử lý</div>
+        <button class="modal-close" onclick="closeModal('transferModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="transferSummary" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px 14px;margin-bottom:14px;"></div>
+
+        <form id="transferForm" onsubmit="handleTransferTicket(event)">
+          <input type="hidden" id="transferMaPhieu">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="field-label" for="transferNguoiNhan">Chuyển sang cán bộ IT <span style="color:#dc2626;">*</span></label>
+            <select id="transferNguoiNhan">
+              <option value="">-- Trả về hàng chờ chung (Chưa phân công) --</option>
+            </select>
+            <span class="helper-text">Chọn cán bộ IT tiếp nhận xử lý tiếp, hoặc trả về hàng chờ chung để người khác nhận.</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="field-label" for="transferLyDo">Lý do chuyển &amp; nội dung đã kiểm tra <span style="color:#dc2626;">*</span></label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="fillTransferReason('Cần hỗ trợ chuyên sâu về phần mềm / hệ thống')">Cần hỗ trợ chuyên sâu</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="fillTransferReason('Nghi lỗi phần cứng / Cần kiểm tra thay linh kiện')">Lỗi phần cứng / linh kiện</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="fillTransferReason('Đang xử lý sự cố khẩn cấp khác, nhờ đồng nghiệp tiếp nhận')">Đang bận ca khẩn cấp</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="fillTransferReason('Chuyển đúng cán bộ phụ trách chuyên môn')">Đúng chuyên môn</button>
+            </div>
+            <textarea id="transferLyDo" rows="3" required placeholder="VD: Đã kiểm tra phần mềm và dây mạng bình thường, nghi lỗi mainboard — nhờ anh/chị hỗ trợ kiểm tra tiếp..."></textarea>
+            <span class="helper-text" style="color:var(--primary-dark);">📝 Hệ thống tự động ghi nối lịch sử bàn giao (ngày giờ, người chuyển → người nhận, lý do) và giữ nguyên toàn bộ ghi chú xử lý trước đó.</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;font-weight:500;">
+              <input type="checkbox" id="transferSendNotify" checked style="width:16px;height:16px;">
+              <span>Gửi thông báo bàn giao ngay qua Zalo &amp; Email</span>
+            </label>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('transferModal')">Hủy</button>
+            <button type="submit" id="btnConfirmTransfer" class="btn btn-primary" style="background:#0284c7;">🔁 Xác nhận chuyển phiếu</button>
           </div>
         </form>
       </div>
@@ -2189,6 +2240,27 @@
               t.capNhatCuoi = nowStr;
               saveDemoStore(store);
               resolve({ success: true, ticket: t, emailResult: { reporterSent: !!(p.sendNotification && t.emailNguoiGui), staffSent: false } });
+            } else if (fnName === 'transferTicket') {
+              const [, p] = args;
+              const t = store.tickets.find(x => x.maPhieu === p.maPhieu);
+              if (!t) throw new Error('Không tìm thấy phiếu.');
+              const target = String(p.nguoiNhan || '').trim();
+              const reason = String(p.lyDoChuyen || '').trim();
+              if (reason.length < 3) throw new Error('Vui lòng nhập lý do chuyển phiếu.');
+              if (target && target === t.nguoiXuLy) throw new Error('Phiếu hiện đã thuộc về ' + target + '.');
+              const nowStr = formatNowLocal();
+              const sender = (appState.currentUser && appState.currentUser.hoTen) || 'Cán bộ IT';
+              const targetLabel = target || 'Hàng chờ chung (Chưa phân công)';
+              const logLine = `[${nowStr}] 🔁 ${sender} chuyển phiếu cho ${targetLabel} — Lý do: ${reason}`;
+              t.ghiChuXuLy = t.ghiChuXuLy ? (t.ghiChuXuLy + '\n' + logLine) : logLine;
+              t.nguoiXuLy = target;
+              if (!target) { if (t.trangThai !== 'Chờ linh kiện') t.trangThai = 'Mới tạo'; }
+              else if (t.trangThai === 'Mới tạo' || t.trangThai === 'Hoàn thành' || t.trangThai === 'Hủy') t.trangThai = 'Đang xử lý';
+              if (!t.thoiGianTiepNhan && target) t.thoiGianTiepNhan = nowStr;
+              if (t.trangThai !== 'Hoàn thành') t.thoiGianHoanThanh = '';
+              t.capNhatCuoi = nowStr;
+              saveDemoStore(store);
+              resolve({ success: true, ticket: t, transferLog: logLine, zaloSent: true });
             } else if (fnName === 'saveSettings') {
               const [, s] = args;
               store.settings.tenBenhVien = s.tenBenhVien;
@@ -3169,7 +3241,8 @@
       }
 
       tbody.innerHTML = list.map(t => {
-        const canQuickAccept = !t.nguoiXuLy && t.trangThai !== 'Hoàn thành' && t.trangThai !== 'Hủy' && appState.currentUser && !appState.currentUser.isMasterAdmin;
+        const isClosed = (t.trangThai === 'Hoàn thành' || t.trangThai === 'Hủy');
+        const canQuickAccept = !t.nguoiXuLy && !isClosed && appState.currentUser && !appState.currentUser.isMasterAdmin;
         return `
         <tr>
           <td>
@@ -3195,6 +3268,7 @@
           </td>
           <td style="text-align:right;white-space:nowrap;">
             ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
+            ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:#0284c7;color:#0369a1;" title="Chuyển phiếu sang cán bộ IT khác" onclick="openTransferModal('${escapeAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
             <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeAttr(t.maPhieu)}')">✏️ Xử lý</button>
           </td>
         </tr>
@@ -3329,6 +3403,94 @@
       } finally {
         btn.disabled = false;
         btn.textContent = '💾 Lưu cập nhật';
+      }
+    }
+
+    function openTransferFromEditModal() {
+      const maPhieu = document.getElementById('editMaPhieu').value;
+      if (!maPhieu) return;
+      closeModal('adminEditModal');
+      openTransferModal(maPhieu);
+    }
+
+    function openTransferModal(maPhieu) {
+      const t = appState.adminTickets.find(x => x.maPhieu === maPhieu);
+      if (!t) return;
+
+      document.getElementById('transferModalTitle').textContent = '🔁 Chuyển giao phiếu ' + t.maPhieu;
+      document.getElementById('transferMaPhieu').value = t.maPhieu;
+      document.getElementById('transferLyDo').value = '';
+      document.getElementById('transferSendNotify').checked = true;
+
+      const curHolder = t.nguoiXuLy || 'Chưa phân công';
+      document.getElementById('transferSummary').innerHTML = `
+        <div style="font-weight:700;font-size:14px;color:#0f172a;margin-bottom:4px;">${escapeHtml(t.tieuDe)}</div>
+        <div style="font-size:12.5px;color:#334155;display:flex;flex-wrap:wrap;gap:10px;">
+          <span>🏥 <b>${escapeHtml(t.khoaPhong)}</b></span>
+          <span>👤 ${escapeHtml(t.nguoiGui)}</span>
+          <span>🛠️ Đang phụ trách: <b style="color:#0369a1;">${escapeHtml(curHolder)}</b></span>
+        </div>
+      `;
+
+      const sel = document.getElementById('transferNguoiNhan');
+      const staffList = appState.staff || [];
+      let optsHtml = '<option value="">-- Trả về hàng chờ chung (Chưa phân công) --</option>';
+      let firstOther = '';
+      staffList.forEach(s => {
+        const name = typeof s === 'string' ? s : s.hoTen;
+        if (!name) return;
+        const isCurrent = (name === t.nguoiXuLy);
+        if (!isCurrent && !firstOther) firstOther = name;
+        optsHtml += `<option value="${escapeAttr(name)}" ${isCurrent ? 'disabled' : ''}>${escapeHtml(name)}${isCurrent ? ' (Đang phụ trách)' : ''}</option>`;
+      });
+      sel.innerHTML = optsHtml;
+      sel.value = firstOther || '';
+
+      openModal('transferModal');
+      setTimeout(() => document.getElementById('transferLyDo').focus(), 100);
+    }
+
+    function fillTransferReason(text) {
+      const el = document.getElementById('transferLyDo');
+      if (!el) return;
+      el.value = el.value.trim() ? (el.value.trim() + '. ' + text) : text;
+      el.focus();
+    }
+
+    async function handleTransferTicket(event) {
+      event.preventDefault();
+      const btn = document.getElementById('btnConfirmTransfer');
+      const payload = {
+        maPhieu: document.getElementById('transferMaPhieu').value,
+        nguoiNhan: document.getElementById('transferNguoiNhan').value,
+        lyDoChuyen: document.getElementById('transferLyDo').value.trim(),
+        sendNotification: document.getElementById('transferSendNotify').checked
+      };
+
+      if (payload.lyDoChuyen.length < 3) {
+        showToast('Vui lòng nhập lý do chuyển phiếu (tối thiểu 3 ký tự).', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang chuyển phiếu...';
+      try {
+        const res = await callServer('transferTicket', appState.authPayload, payload);
+        if (res && res.success) {
+          const idx = appState.adminTickets.findIndex(x => x.maPhieu === payload.maPhieu);
+          if (idx !== -1) appState.adminTickets[idx] = res.ticket;
+          renderAdminKpis();
+          renderAdminCharts();
+          renderAdminTable();
+          closeModal('transferModal');
+          const targetTxt = payload.nguoiNhan || 'Hàng chờ chung';
+          showToast(`🔁 Đã chuyển phiếu ${payload.maPhieu} sang ${targetTxt} thành công!`, 'success');
+        }
+      } catch (err) {
+        showToast('Lỗi chuyển phiếu: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔁 Xác nhận chuyển phiếu';
       }
     }
 
