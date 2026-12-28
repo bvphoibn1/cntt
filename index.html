@@ -1123,6 +1123,33 @@
       cursor: pointer;
     }
 
+    /* Giao diện thẻ dọc Mobile-First cho cán bộ IT đi trực tại khoa */
+    .admin-mobile-cards { display: none; }
+    .am-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .am-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .am-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .am-actions .btn { flex: 1; min-width: 82px; justify-content: center; padding: 8px 8px; font-size: 12.5px; }
+
+    @media (max-width: 768px) {
+      .admin-desktop-table { display: none; }
+      .admin-mobile-cards { display: flex; flex-direction: column; gap: 10px; }
+    }
+
     /* Print Mode (chỉ in phiếu QR cực đẹp trên khổ giấy A4) */
     @media print {
       body { background: #fff !important; }
@@ -1444,6 +1471,30 @@
           </div>
         </div>
 
+        <!-- Top thiết bị hỏng nhiều lần (hiện tự động khi có phiếu gắn Mã thiết bị) -->
+        <div id="adminAssetSummaryCard" class="card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🏷️ Thống kê thiết bị phát sinh sự cố trong kỳ</h3>
+              <p class="card-desc">Tổng hợp theo Mã thiết bị / Vị trí — tự cảnh báo máy hỏng từ 3 lần trở lên để làm căn cứ kiểm định, thay mới</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã thiết bị / Vị trí</th>
+                  <th>Khoa / Phòng</th>
+                  <th style="text-align:center;">Số lần hỏng</th>
+                  <th>Sự cố gần nhất</th>
+                  <th style="text-align:right;">Lý lịch</th>
+                </tr>
+              </thead>
+              <tbody id="adminAssetSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Bộ lọc Admin -->
         <div class="card">
           <div class="card-header">
@@ -1475,7 +1526,7 @@
             </select>
           </div>
 
-          <div class="table-wrap">
+          <div class="table-wrap admin-desktop-table">
             <table class="data-table">
               <thead>
                 <tr>
@@ -1489,6 +1540,7 @@
               <tbody id="adminTableBody"></tbody>
             </table>
           </div>
+          <div id="adminMobileCards" class="admin-mobile-cards"></div>
         </div>
       </div>
     </section>
@@ -1633,6 +1685,30 @@
                 </tr>
               </thead>
               <tbody id="bgdStaffPerfBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Top thiết bị hỏng nhiều lần (Ban Giám đốc) -->
+        <div id="bgdAssetSummaryCard" class="card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🏷️ Thống kê thiết bị hỏng nhiều lần trong kỳ</h3>
+              <p class="card-desc">Căn cứ khách quan cho Phòng KHTH / Phòng TCKT / Ban Giám đốc xem xét sửa chữa lớn hoặc thay thế thiết bị</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã thiết bị / Vị trí</th>
+                  <th>Khoa / Phòng</th>
+                  <th style="text-align:center;">Số lần hỏng</th>
+                  <th>Sự cố gần nhất</th>
+                  <th style="text-align:right;">Lý lịch</th>
+                </tr>
+              </thead>
+              <tbody id="bgdAssetSummaryBody"></tbody>
             </table>
           </div>
         </div>
@@ -1985,6 +2061,7 @@
               <div>• Hệ thống tự động sao lưu Google Sheets vào thư mục Drive <b>Backup_IT_Helpdesk_BVPBN1</b> ngày 01 hàng tháng (giữ 12 bản gần nhất) và tự khóa tạm 5 phút nếu nhập sai mật khẩu quá 5 lần.</div>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAuditLogModal()">📜 Nhật ký hệ thống</button>
               <button type="button" id="btnMigratePass" class="btn btn-secondary btn-sm" onclick="handleMigratePasswords()">🔒 Mã hóa MK (SHA-256)</button>
               <button type="button" id="btnArchiveYear" class="btn btn-secondary btn-sm" onclick="handleArchiveYear()">📦 Chốt sổ năm cũ</button>
               <button type="button" id="btnManualBackup" class="btn btn-primary btn-sm" onclick="handleManualBackup()">💾 Sao lưu Drive ngay</button>
@@ -2071,6 +2148,22 @@
             <button type="submit" id="btnSaveOwnPass" class="btn btn-primary">💾 Đổi mật khẩu</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: NHẬT KÝ HỆ THỐNG (AUDIT LOG) ===================== -->
+  <div id="auditLogModal" class="modal-overlay" onclick="if(event.target===this) closeModal('auditLogModal')">
+    <div class="modal" style="max-width:780px;">
+      <div class="modal-header">
+        <div class="modal-title">📜 Nhật ký thao tác hệ thống (Audit Log)</div>
+        <button class="modal-close" onclick="closeModal('auditLogModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="auditLogBody">
+        <div class="empty-state">⏳ Đang tải nhật ký...</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('auditLogModal')">Đóng</button>
       </div>
     </div>
   </div>
@@ -2170,7 +2263,17 @@
       adminTickets: [],
       bgdTickets: [],
       bgdStaff: [],
-      bgdKey: sessionStorage.getItem('it_bgd_key') || '',
+      bgdSession: (function () {
+        try {
+          sessionStorage.removeItem('it_bgd_key'); // Dọn key mật khẩu cũ không an toàn
+          const raw = sessionStorage.getItem('it_bgd_session_v10');
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          if (obj && obj.token && (!obj.expiresAt || obj.expiresAt > Date.now())) return obj;
+          sessionStorage.removeItem('it_bgd_session_v10');
+          return null;
+        } catch (e) { return null; }
+      })(),
       bgdLoggedIn: false,
       bgdPeriod: 'all',
       bgdDateFrom: '',
@@ -2182,15 +2285,20 @@
       pendingRatingStar: 5,
       authPayload: (function () {
         try {
-          const rawSess = sessionStorage.getItem('it_auth_session');
-          if (rawSess) return JSON.parse(rawSess);
-          const rawRem = localStorage.getItem('it_auth_remember');
+          // Dọn dữ liệu lưu mật khẩu thô phiên bản cũ (nếu còn)
+          sessionStorage.removeItem('it_auth_session');
+          localStorage.removeItem('it_auth_remember');
+          const rawSess = sessionStorage.getItem('it_session_v10');
+          if (rawSess) {
+            const s = JSON.parse(rawSess);
+            if (s && s.token && (!s.expiresAt || s.expiresAt > Date.now())) return { token: s.token };
+            sessionStorage.removeItem('it_session_v10');
+          }
+          const rawRem = localStorage.getItem('it_session_v10');
           if (rawRem) {
-            const obj = JSON.parse(rawRem);
-            if (obj && obj.expiresAt && obj.expiresAt > Date.now() && obj.auth) {
-              return obj.auth;
-            }
-            localStorage.removeItem('it_auth_remember');
+            const r = JSON.parse(rawRem);
+            if (r && r.token && r.expiresAt && r.expiresAt > Date.now()) return { token: r.token };
+            localStorage.removeItem('it_session_v10');
           }
           return null;
         } catch (e) { return null; }
@@ -2498,20 +2606,29 @@
                 (String(s.matKhau || store.settings.maPinQuanTri) === pInput)
               );
               if (matched) {
-                resolve({ success: true, user: { hoTen: matched.hoTen, username: matched.username, email: matched.email, soDienThoai: matched.soDienThoai, chuyenMon: matched.chuyenMon, vaiTro: matched.vaiTro || 'NhanVien' } });
+                resolve({ success: true, sessionToken: 'tok_demo_' + matched.username, expiresAt: Date.now() + 86400000, user: { hoTen: matched.hoTen, username: matched.username, email: matched.email, soDienThoai: matched.soDienThoai, chuyenMon: matched.chuyenMon, vaiTro: matched.vaiTro || 'NhanVien' } });
               } else if (uInput === 'admin' && pInput === String(store.settings.maPinQuanTri)) {
-                resolve({ success: true, user: { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true } });
+                resolve({ success: true, sessionToken: 'tok_demo_admin', expiresAt: Date.now() + 86400000, user: { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true } });
               } else {
                 resolve({ success: false, message: 'Tài khoản hoặc mật khẩu không chính xác.' });
               }
+            } else if (fnName === 'authenticateBGD') {
+              const key = String(args[0] || '').trim();
+              const expected = String(store.settings.maXemBGD || 'BGD2026').trim() || 'BGD2026';
+              if (key && key === expected) resolve({ success: true, sessionToken: 'tok_demo_bgd', expiresAt: Date.now() + 86400000 });
+              else resolve({ success: false, message: 'Mật khẩu Ban Giám đốc không chính xác.' });
+            } else if (fnName === 'logoutSession') {
+              resolve({ success: true });
+            } else if (fnName === 'getAuditLogs') {
+              resolve({ success: true, logs: [{ thoiGian: formatNowLocal(), nguoiThucHien: 'Quản trị viên IT', hanhDong: 'DEMO_LOG', doiTuong: 'Hệ thống', chiTiet: 'Nhật ký mẫu chế độ Demo' }] });
             } else if (fnName === 'getAdminData') {
               const auth = args[0] || {};
-              const uInput = String(auth.username || 'admin').trim().toLowerCase();
+              const uInput = auth.token && auth.token.startsWith('tok_demo_') ? auth.token.slice(9) : String(auth.username || 'admin').trim().toLowerCase();
               const pInput = String(auth.password || auth || '').trim();
-              const matched = (store.staff || []).find(s => s.username && s.username.toLowerCase() === uInput && String(s.matKhau || store.settings.maPinQuanTri) === pInput);
+              const matched = (store.staff || []).find(s => s.username && s.username.toLowerCase() === uInput && (auth.token || String(s.matKhau || store.settings.maPinQuanTri) === pInput));
               const curUser = matched
                 ? { hoTen: matched.hoTen, username: matched.username, email: matched.email, soDienThoai: matched.soDienThoai, chuyenMon: matched.chuyenMon, vaiTro: matched.vaiTro || 'NhanVien' }
-                : (uInput === 'admin' && pInput === String(store.settings.maPinQuanTri) ? { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true } : null);
+                : ((uInput === 'admin' && (auth.token === 'tok_demo_admin' || pInput === String(store.settings.maPinQuanTri))) ? { hoTen: 'Quản trị viên IT', username: 'admin', vaiTro: 'Admin', isMasterAdmin: true } : null);
               if (!curUser) throw new Error('Tài khoản hoặc mật khẩu không chính xác.');
               resolve({
                 success: true,
@@ -2527,19 +2644,23 @@
                   choPhepGuiEmail: store.settings.choPhepGuiEmail,
                   urlWebApp: store.settings.urlWebApp,
                   choPhepGuiTelegram: !!store.settings.choPhepGuiTelegram,
-                  telegramBotToken: store.settings.telegramBotToken || '',
+                  telegramBotToken: '',
+                  telegramBotTokenMasked: store.settings.telegramBotToken ? '***' : '',
                   telegramChatId: store.settings.telegramChatId || '',
                   choPhepGuiZalo: !!store.settings.choPhepGuiZalo,
                   zaloWebhookUrl: store.settings.zaloWebhookUrl || '',
-                  zaloOaAccessToken: store.settings.zaloOaAccessToken || '',
+                  zaloOaAccessToken: '',
+                  zaloOaAccessTokenMasked: store.settings.zaloOaAccessToken ? '***' : '',
                   zaloOaUserIds: store.settings.zaloOaUserIds || '',
                   maXemBGD: store.settings.maXemBGD !== undefined ? store.settings.maXemBGD : 'BGD2026'
                 }
               });
             } else if (fnName === 'getDirectorDashboardData') {
-              const key = String(args[0] || '').trim();
+              const arg0 = args[0];
+              const isTok = arg0 && typeof arg0 === 'object' && arg0.token === 'tok_demo_bgd';
+              const key = String(arg0 || '').trim();
               const expected = String(store.settings.maXemBGD || 'BGD2026').trim() || 'BGD2026';
-              if (!key || key !== expected) {
+              if (!isTok && (!key || key !== expected)) {
                 throw new Error('Mật khẩu Ban Giám đốc không chính xác.');
               }
               resolve({
@@ -2829,7 +2950,7 @@
         // Chuyển tab nếu URL chỉ định
         const reqTab = String(appState.initParams.tab || '').toLowerCase();
         if (reqTab === 'bgd') {
-          if (appState.bgdKey) {
+          if (appState.bgdSession && appState.bgdSession.token) {
             await loadBgdData(false);
           } else {
             applyRoleNavigationMode();
@@ -2846,7 +2967,7 @@
         } else if (!appState.initParams.khoa && (reqTab === 'admin' || reqTab === 'qr')) {
           appState.pendingAdminTab = reqTab;
           // Luôn buộc đăng nhập trước khi hiển thị bất kỳ nội dung quản trị/QR nào
-          if (appState.authPayload && appState.authPayload.username && appState.authPayload.password) {
+          if (appState.authPayload && appState.authPayload.token) {
             await tryAutoAdminLogin();
           } else {
             applyRoleNavigationMode();
@@ -3184,7 +3305,7 @@
     function renderTrackPrompt(warnMsg) {
       const container = document.getElementById('trackResults');
       if (!container) return;
-      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">🔍 ${escapeHtml(warnMsg || 'Vui lòng nhập Mã phiếu (VD: IT-20261223-001), Số điện thoại hoặc Họ tên người gửi rồi bấm "Tìm kiếm" để tra cứu tiến độ phiếu.')}</div>`;
+      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">🔍 ${escapeHtml(warnMsg || 'Vui lòng nhập Mã phiếu cụ thể (VD: IT-20261228-001), ít nhất 6 số điện thoại hoặc Họ tên (tối thiểu 4 ký tự) rồi bấm "Tìm kiếm".')}</div>`;
     }
 
     async function performTrackSearch(autoOpenIfExact = false) {
@@ -3195,9 +3316,9 @@
         status: document.getElementById('trackStatus').value
       };
 
-      if (!query.keyword || query.keyword.length < 2) {
+      if (!query.keyword || query.keyword.length < 4) {
         appState.publicTickets = [];
-        renderTrackPrompt('Vui lòng nhập Mã phiếu (VD: IT-20261223-001), Số điện thoại hoặc Họ tên (tối thiểu 2 ký tự) rồi bấm "Tìm kiếm".');
+        renderTrackPrompt('Vui lòng nhập Mã phiếu cụ thể (VD: IT-20261228-001), ít nhất 6 số điện thoại hoặc Họ tên người gửi (tối thiểu 4 ký tự).');
         return;
       }
 
@@ -3207,7 +3328,7 @@
         const res = await callServer('searchTickets', query);
         if (res && res.requireInput) {
           appState.publicTickets = [];
-          renderTrackPrompt();
+          renderTrackPrompt(res.message);
           return;
         }
         appState.publicTickets = (res && res.tickets) || [];
@@ -3412,20 +3533,19 @@
 
     async function tryAutoAdminLogin() {
       try {
-        if (!appState.authPayload) return;
-        const res = await callServer('authenticateITUser', appState.authPayload.username, appState.authPayload.password);
-        if (res && res.success) {
-          await onAdminAuthenticated(res.user);
+        if (!appState.authPayload || !appState.authPayload.token) return;
+        const res = await callServer('getAdminData', appState.authPayload);
+        if (res && res.success && res.currentUser) {
+          await onAdminAuthenticated(res.currentUser);
         } else {
-          appState.authPayload = null;
-          appState.currentUser = null;
-          appState.adminLoggedIn = false;
-          sessionStorage.removeItem('it_auth_session');
-          applyRoleNavigationMode();
-          applyInitialPaneImmediately();
+          throw new Error('Phiên không hợp lệ');
         }
       } catch (e) {
+        appState.authPayload = null;
+        appState.currentUser = null;
         appState.adminLoggedIn = false;
+        sessionStorage.removeItem('it_session_v10');
+        localStorage.removeItem('it_session_v10');
         applyRoleNavigationMode();
         applyInitialPaneImmediately();
       }
@@ -3435,6 +3555,8 @@
       event.preventDefault();
       const username = document.getElementById('adminUserInput').value.trim();
       const password = document.getElementById('adminPinInput').value.trim();
+      const remEl = document.getElementById('adminRememberMe');
+      const rememberMe = !!(remEl && remEl.checked);
       const btn = document.getElementById('btnAdminLogin');
       const errEl = document.getElementById('pinErrorMsg');
       errEl.style.display = 'none';
@@ -3442,18 +3564,16 @@
       btn.textContent = 'Đang xác thực...';
 
       try {
-        const res = await callServer('authenticateITUser', username, password);
+        const res = await callServer('authenticateITUser', username, password, rememberMe);
         if (res && res.success) {
-          appState.authPayload = { username: username, password: password };
-          sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
-          const remEl = document.getElementById('adminRememberMe');
-          if (remEl && remEl.checked) {
-            localStorage.setItem('it_auth_remember', JSON.stringify({
-              auth: appState.authPayload,
-              expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
-            }));
+          const sessObj = { token: res.sessionToken, expiresAt: res.expiresAt };
+          appState.authPayload = { token: res.sessionToken };
+          // Chỉ lưu mã phiên ngẫu nhiên (KHÔNG lưu mật khẩu thô trong trình duyệt)
+          sessionStorage.setItem('it_session_v10', JSON.stringify(sessObj));
+          if (rememberMe) {
+            localStorage.setItem('it_session_v10', JSON.stringify(sessObj));
           } else {
-            localStorage.removeItem('it_auth_remember');
+            localStorage.removeItem('it_session_v10');
           }
           document.getElementById('adminPinInput').value = '';
           await onAdminAuthenticated(res.user);
@@ -3462,7 +3582,7 @@
           errEl.style.display = 'block';
         }
       } catch (err) {
-        errEl.textContent = 'Lỗi xác thực: ' + err.message;
+        errEl.textContent = '❌ ' + err.message;
         errEl.style.display = 'block';
       } finally {
         btn.disabled = false;
@@ -3476,6 +3596,9 @@
     }
 
     function logoutAdmin() {
+      if (appState.authPayload && appState.authPayload.token) {
+        callServer('logoutSession', appState.authPayload).catch(() => {});
+      }
       if (appState.adminAutoTimer) {
         clearInterval(appState.adminAutoTimer);
         appState.adminAutoTimer = null;
@@ -3488,6 +3611,8 @@
       appState.currentUser = null;
       appState.onlyMyTickets = false;
       appState.pendingAdminTab = 'admin';
+      sessionStorage.removeItem('it_session_v10');
+      localStorage.removeItem('it_session_v10');
       sessionStorage.removeItem('it_auth_session');
       localStorage.removeItem('it_auth_remember');
       document.getElementById('adminDashboardView').style.display = 'none';
@@ -3586,6 +3711,7 @@
 
         renderAdminKpis();
         renderAdminCharts();
+        renderAdminAssetSummary();
         renderAdminTable();
       } catch (err) {
         showToast('Lỗi tải dữ liệu quản trị: ' + err.message, 'error');
@@ -3627,6 +3753,7 @@
       });
       renderAdminKpis();
       renderAdminCharts();
+      renderAdminAssetSummary();
       renderAdminTable();
     }
 
@@ -3644,7 +3771,50 @@
       }
       renderAdminKpis();
       renderAdminCharts();
+      renderAdminAssetSummary();
       renderAdminTable();
+    }
+
+    function renderAssetSummaryCard(list, cardId, bodyId) {
+      const card = document.getElementById(cardId);
+      const tbody = document.getElementById(bodyId);
+      if (!card || !tbody) return;
+      const map = {};
+      (list || []).forEach(t => {
+        const raw = String(t.maThietBi || '').trim();
+        if (!raw) return;
+        const key = raw.toLowerCase();
+        if (!map[key]) {
+          map[key] = { code: raw, count: 0, depts: new Set(), latestTitle: t.tieuDe, latestTime: t.thoiGianTao };
+        }
+        map[key].count++;
+        if (t.khoaPhong) map[key].depts.add(t.khoaPhong);
+      });
+      const rows = Object.values(map).sort((a, b) => b.count - a.count).slice(0, 12);
+      if (!rows.length) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      tbody.innerHTML = rows.map(r => {
+        const warn = r.count >= 3;
+        return `
+          <tr style="${warn ? 'background:#fef2f2;' : ''}">
+            <td><span class="asset-badge" onclick="openAssetHistoryModal('${escapeAttr(r.code)}')">🏷️ ${escapeHtml(r.code)}</span></td>
+            <td>${escapeHtml(Array.from(r.depts).join(', '))}</td>
+            <td style="text-align:center;">
+              <b style="color:${warn ? '#dc2626' : '#0f172a'};font-size:14px;">${r.count}</b>
+              ${warn ? '<div style="font-size:10.5px;color:#b91c1c;font-weight:700;">⚠️ Nên kiểm định</div>' : ''}
+            </td>
+            <td style="font-size:12.5px;"><div>${escapeHtml(r.latestTitle)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(r.latestTime)}</div></td>
+            <td style="text-align:right;"><button class="btn btn-secondary btn-sm" onclick="openAssetHistoryModal('${escapeAttr(r.code)}')">📜 Lý lịch</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAdminAssetSummary() {
+      renderAssetSummaryCard(getAdminPeriodTickets(), 'adminAssetSummaryCard', 'adminAssetSummaryBody');
     }
 
     function getAdminPeriodTickets() {
@@ -3824,9 +3994,11 @@
       const list = getFilteredAdminTickets();
       document.getElementById('adminCountBadge').textContent = list.length;
       const tbody = document.getElementById('adminTableBody');
+      const mobileWrap = document.getElementById('adminMobileCards');
 
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-muted);">Không có phiếu nào khớp điều kiện lọc.</td></tr>';
+        if (mobileWrap) mobileWrap.innerHTML = '<div class="empty-state">Không có phiếu nào khớp điều kiện lọc.</div>';
         return;
       }
 
@@ -3867,6 +4039,43 @@
         </tr>
       `;
       }).join('');
+
+      if (mobileWrap) {
+        mobileWrap.innerHTML = list.map(t => {
+          const isClosed = (t.trangThai === 'Hoàn thành' || t.trangThai === 'Hủy');
+          const canQuickAccept = !t.nguoiXuLy && !isClosed && appState.currentUser && !appState.currentUser.isMasterAdmin;
+          return `
+            <div class="am-card">
+              <div class="am-top">
+                <span class="tc-id">${escapeHtml(t.maPhieu)}</span>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+                  ${renderPriorityBadge(t.mucDoUuTien)}
+                  ${renderStatusBadge(t.trangThai)}
+                  ${t.danhGiaSao >= 1 ? `<span class="rating-pill">⭐ ${t.danhGiaSao}/5</span>` : ''}
+                </div>
+              </div>
+              <div style="font-weight:700;font-size:14px;color:var(--text);line-height:1.35;">${escapeHtml(t.tieuDe)}</div>
+              <div style="font-size:12.5px;color:#334155;display:flex;flex-direction:column;gap:3px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span>🏥 <b>${escapeHtml(t.khoaPhong)}</b> • ${escapeHtml(t.nguoiGui)}</span>
+                  <a href="tel:${escapeAttr(t.soDienThoai)}" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:12px;color:var(--primary-dark);border-color:var(--primary-border);text-decoration:none;">📞 ${escapeHtml(t.soDienThoai)}</a>
+                </div>
+                <div style="color:var(--text-muted);font-size:12px;">🧩 ${escapeHtml(t.nhomSuCo)} • 🕒 ${escapeHtml(t.thoiGianTao)}</div>
+                ${t.maThietBi ? `<div><span class="asset-badge" onclick="openAssetHistoryModal('${escapeAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span></div>` : ''}
+                <div style="font-size:12px;">${t.nguoiXuLy ? '🛠️ <b>' + escapeHtml(t.nguoiXuLy) + '</b>' : '<span style="color:#d97706;font-weight:600;">⏳ Chưa phân công</span>'}</div>
+                ${t.ghiChuXuLy ? `<div style="font-size:12px;background:#f8fafc;padding:6px 8px;border-radius:7px;border:1px solid var(--border);color:#475569;">💬 ${escapeHtml(t.ghiChuXuLy.slice(0, 110))}${t.ghiChuXuLy.length > 110 ? '…' : ''}</div>` : ''}
+              </div>
+              <div class="am-actions">
+                ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
+                ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="border-color:#0284c7;color:#0369a1;" onclick="openTransferModal('${escapeAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
+                <button class="btn btn-secondary btn-sm" onclick="printTicketReport('${escapeAttr(t.maPhieu)}')">🖨️ In</button>
+                <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeAttr(t.maPhieu)}')">✏️ Xử lý</button>
+                ${isAdminRole ? `<button class="btn btn-secondary btn-sm" style="flex:0 0 auto;min-width:42px;color:var(--danger);" onclick="confirmDeleteTicket('${escapeAttr(t.maPhieu)}')">🗑️</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     async function confirmDeleteTicket(maPhieu) {
@@ -4150,11 +4359,19 @@
       document.getElementById('setEnableEmail').checked = s.choPhepGuiEmail !== false;
       if (document.getElementById('setEmailUrgentOnly')) document.getElementById('setEmailUrgentOnly').checked = !!s.emailChiKhanCap;
       document.getElementById('setEnableTelegram').checked = !!s.choPhepGuiTelegram;
-      document.getElementById('setTelegramToken').value = s.telegramBotToken || '';
+      const tgInput = document.getElementById('setTelegramToken');
+      tgInput.value = '';
+      tgInput.placeholder = s.hasTelegramToken
+        ? ('Đã lưu (' + (s.telegramBotTokenMasked || '***') + ') — để trống nếu giữ nguyên')
+        : 'VD: 7123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxx';
       document.getElementById('setTelegramChatId').value = s.telegramChatId || '';
       document.getElementById('setEnableZalo').checked = !!s.choPhepGuiZalo;
       document.getElementById('setZaloWebhook').value = s.zaloWebhookUrl || '';
-      document.getElementById('setZaloOaToken').value = s.zaloOaAccessToken || '';
+      const zlInput = document.getElementById('setZaloOaToken');
+      zlInput.value = '';
+      zlInput.placeholder = s.hasZaloToken
+        ? ('Đã lưu (' + (s.zaloOaAccessTokenMasked || '***') + ') — để trống nếu giữ nguyên')
+        : 'VD: 123456789:chuoi-bi-mat (từ Zalo Bot Creator)';
       document.getElementById('setZaloOaUsers').value = s.zaloOaUserIds || '';
       document.getElementById('setBgdKey').value = s.bgdPasswordHashed ? '' : (s.maXemBGD || '');
       const bgdHint = document.getElementById('setBgdKeyHint');
@@ -4192,10 +4409,6 @@
       btn.textContent = '⏳ Đang lưu...';
       try {
         await callServer('saveSettings', appState.authPayload, payload);
-        if (newPin && newPin.length >= 4 && appState.currentUser && appState.currentUser.isMasterAdmin) {
-          appState.authPayload.password = newPin;
-          sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
-        }
         appState.adminSettings = { ...appState.adminSettings, ...payload };
         appState.config.tenBenhVien = payload.tenBenhVien;
         appState.config.hotlineIT = payload.hotlineIT;
@@ -4218,7 +4431,8 @@
     async function handleDiscoverZaloChatIds() {
       const btn = document.getElementById('btnDiscoverZaloChat');
       const token = document.getElementById('setZaloOaToken').value.trim();
-      if (!token) {
+      const hasSaved = !!(appState.adminSettings && appState.adminSettings.hasZaloToken);
+      if (!token && !hasSaved) {
         showToast('Vui lòng dán Zalo Bot Token trước khi lấy Chat ID.', 'error');
         return;
       }
@@ -4360,6 +4574,48 @@
       } finally {
         btn.disabled = false;
         btn.textContent = orig;
+      }
+    }
+
+    async function openAuditLogModal() {
+      const body = document.getElementById('auditLogBody');
+      body.innerHTML = '<div class="empty-state">⏳ Đang tải nhật ký hệ thống...</div>';
+      openModal('auditLogModal');
+      try {
+        const res = await callServer('getAuditLogs', appState.authPayload);
+        const logs = (res && res.logs) || [];
+        if (!logs.length) {
+          body.innerHTML = '<div class="empty-state">Chưa có bản ghi nhật ký nào. Các thao tác xóa phiếu, đổi cài đặt, đổi tài khoản, sao lưu và chốt sổ sẽ tự động ghi tại đây.</div>';
+          return;
+        }
+        body.innerHTML = `
+          <div class="table-wrap">
+            <table class="data-table" style="font-size:12.5px;">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Người thực hiện</th>
+                  <th>Hành động</th>
+                  <th>Đối tượng</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${logs.map(l => `
+                  <tr>
+                    <td style="white-space:nowrap;">${escapeHtml(l.thoiGian)}</td>
+                    <td><b>${escapeHtml(l.nguoiThucHien)}</b></td>
+                    <td><span class="badge st-progress">${escapeHtml(l.hanhDong)}</span></td>
+                    <td><code>${escapeHtml(l.doiTuong)}</code></td>
+                    <td>${escapeHtml(l.chiTiet)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        body.innerHTML = `<div class="empty-state" style="color:var(--danger);">❌ ${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -4757,8 +5013,6 @@
       try {
         const res = await callServer('changeOwnPassword', appState.authPayload, p1);
         if (res && res.success) {
-          appState.authPayload.password = p1;
-          sessionStorage.setItem('it_auth_session', JSON.stringify(appState.authPayload));
           closeModal('ownPassModal');
           showToast('🔑 Đã đổi mật khẩu tài khoản thành công!', 'success');
         }
@@ -4945,15 +5199,31 @@
       event.preventDefault();
       const inputEl = document.getElementById('bgdKeyInput');
       const btn = document.getElementById('btnBgdEnter');
+      const errEl = document.getElementById('bgdKeyError');
+      if (errEl) errEl.style.display = 'none';
       const key = inputEl.value.trim();
       if (!key) return;
-      appState.bgdKey = key;
       btn.disabled = true;
       btn.textContent = 'Đang xác thực...';
       try {
+        const authRes = await callServer('authenticateBGD', key);
+        if (!authRes || !authRes.success) {
+          if (errEl) {
+            errEl.textContent = '❌ ' + ((authRes && authRes.message) || 'Mật khẩu Ban Giám đốc không chính xác.');
+            errEl.style.display = 'block';
+          }
+          return;
+        }
+        appState.bgdSession = { token: authRes.sessionToken, expiresAt: authRes.expiresAt };
+        sessionStorage.setItem('it_bgd_session_v10', JSON.stringify(appState.bgdSession));
         await loadBgdData(true);
         if (appState.bgdLoggedIn) {
           inputEl.value = '';
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = '❌ ' + err.message;
+          errEl.style.display = 'block';
         }
       } finally {
         btn.disabled = false;
@@ -4962,6 +5232,9 @@
     }
 
     function logoutBgd() {
+      if (appState.bgdSession && appState.bgdSession.token) {
+        callServer('logoutSession', appState.bgdSession).catch(() => {});
+      }
       if (appState.bgdAutoTimer) {
         clearInterval(appState.bgdAutoTimer);
         appState.bgdAutoTimer = null;
@@ -4969,8 +5242,9 @@
       const autoEl = document.getElementById('bgdAutoRefresh');
       if (autoEl) autoEl.checked = false;
       appState.bgdLoggedIn = false;
-      appState.bgdKey = '';
+      appState.bgdSession = null;
       appState.bgdTickets = [];
+      sessionStorage.removeItem('it_bgd_session_v10');
       sessionStorage.removeItem('it_bgd_key');
       document.getElementById('bgdDashboardView').style.display = 'none';
       document.getElementById('bgdLockView').style.display = 'block';
@@ -4984,7 +5258,7 @@
       const errEl = document.getElementById('bgdKeyError');
       if (errEl) errEl.style.display = 'none';
 
-      if (!appState.bgdKey) {
+      if (!appState.bgdSession || !appState.bgdSession.token) {
         appState.bgdLoggedIn = false;
         dashView.style.display = 'none';
         lockView.style.display = 'block';
@@ -4994,10 +5268,9 @@
       }
 
       try {
-        const res = await callServer('getDirectorDashboardData', appState.bgdKey);
+        const res = await callServer('getDirectorDashboardData', { token: appState.bgdSession.token });
         if (res && res.success) {
           appState.bgdLoggedIn = true;
-          sessionStorage.setItem('it_bgd_key', appState.bgdKey);
           appState.bgdTickets = res.tickets || [];
           appState.bgdStaff = res.staff || [];
           if (res.departments && res.departments.length) {
@@ -5015,8 +5288,8 @@
         }
       } catch (err) {
         appState.bgdLoggedIn = false;
-        appState.bgdKey = '';
-        sessionStorage.removeItem('it_bgd_key');
+        appState.bgdSession = null;
+        sessionStorage.removeItem('it_bgd_session_v10');
         dashView.style.display = 'none';
         lockView.style.display = 'block';
         applyRoleNavigationMode();
@@ -5084,6 +5357,7 @@
       renderBgdKpis(periodList);
       renderBgdCharts(periodList);
       renderBgdStaffPerformance(periodList);
+      renderAssetSummaryCard(periodList, 'bgdAssetSummaryCard', 'bgdAssetSummaryBody');
       renderBgdTable();
     }
 
