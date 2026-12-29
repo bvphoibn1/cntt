@@ -1197,11 +1197,80 @@
       .detail-list { grid-template-columns: 1fr; gap: 3px; }
       .detail-key { margin-top: 6px; }
     }
+
+    /* Authenticated Image Lightbox & Privacy Notice */
+    .photo-privacy-note {
+      margin-top: 12px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #115e59;
+      line-height: 1.45;
+    }
+    .photo-thumb-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--primary-dark);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 92px;
+    }
+    .photo-thumb-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .photo-thumb-btn img {
+      width: 84px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 7px;
+      display: block;
+    }
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+    }
+    .lightbox-overlay.open {
+      display: flex;
+    }
+    .lightbox-img {
+      max-width: 96vw;
+      max-height: 82vh;
+      border-radius: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      object-fit: contain;
+      background: #0f172a;
+    }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
-  <!-- Tham số khởi tạo từ Google Apps Script (an toàn khi mở trực tiếp file HTML cục bộ) -->
-  <div id="gas-init-data" data-init="" style="display:none"></div>
+  <!-- Tham số khởi tạo từ Google Apps Script (an toàn khi chạy trên GitHub Pages / mở trực tiếp file cục bộ) -->
+  <div id="gas-init-data" data-init="<?= initJson ?>" style="display:none"></div>
 
   <!-- Banner chế độ xem thử cục bộ -->
   <div id="demoBanner" class="demo-banner">
@@ -1354,13 +1423,13 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">🔍 Tra cứu tiến độ xử lý phiếu</h2>
-            <p class="card-desc">Nhập <b>Mã phiếu</b> (VD: IT-20261223-001), <b>Số điện thoại</b> hoặc <b>Họ tên người gửi</b> để tra cứu tiến độ xử lý phiếu.</p>
+            <p class="card-desc">Để bảo mật thông tin bệnh viện, vui lòng nhập chính xác <b>Mã phiếu</b> (VD: IT-20261228-001) hoặc <b>Số điện thoại</b> người gửi (tối thiểu 7 chữ số).</p>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="performTrackSearch()">🔄 Tải lại</button>
         </div>
 
         <div class="filter-bar">
-          <input type="text" id="trackKeyword" placeholder="Nhập mã phiếu, SĐT, tên hoặc nội dung lỗi..." onkeydown="if(event.key==='Enter') performTrackSearch()">
+          <input type="text" id="trackKeyword" placeholder="Nhập chính xác mã phiếu (IT-YYYYMMDD-001) hoặc ít nhất 7 số ĐT..." onkeydown="if(event.key==='Enter') performTrackSearch()">
           <select id="trackDept" onchange="performTrackSearch()">
             <option value="">Tất cả Khoa / Phòng</option>
           </select>
@@ -1959,7 +2028,7 @@
             </div>
             <div class="form-group">
               <label class="field-label" for="setNewPin">Đổi Mã PIN quản trị (để trống nếu giữ nguyên)</label>
-              <input type="password" id="setNewPin" placeholder="Tối thiểu 4 ký tự" minlength="4">
+              <input type="password" id="setNewPin" placeholder="Tối thiểu 6 ký tự" minlength="6">
             </div>
             <div class="form-group full">
               <label class="field-label" for="setWebAppUrl">Đường dẫn Web App (dùng cho Email, Telegram/Zalo, Ban Giám đốc & mã QR)</label>
@@ -1967,8 +2036,8 @@
             </div>
             <div class="form-group full">
               <label class="field-label" for="setBgdKey">👔 Mật khẩu đăng nhập trang Ban Giám đốc (để trống nếu giữ nguyên)</label>
-              <input type="password" id="setBgdKey" placeholder="Nhập mật khẩu mới (>= 4 ký tự) hoặc để trống giữ nguyên" minlength="4">
-              <span class="helper-text" id="setBgdKeyHint">Mật khẩu được mã hóa SHA-256 trên Google Sheets, không gắn lên đường link <code>/bgd/</code>.</span>
+              <input type="password" id="setBgdKey" placeholder="Nhập mật khẩu mới (>= 6 ký tự) hoặc để trống giữ nguyên" minlength="6">
+              <span class="helper-text" id="setBgdKeyHint">Mật khẩu được mã hóa PBKDF2-SHA256 (salt riêng) trên Google Sheets, không gắn lên đường link <code>/bgd/</code>.</span>
             </div>
           </div>
 
@@ -2073,7 +2142,8 @@
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="openAuditLogModal()">📜 Nhật ký hệ thống</button>
-              <button type="button" id="btnMigratePass" class="btn btn-secondary btn-sm" onclick="handleMigratePasswords()">🔒 Mã hóa MK (SHA-256)</button>
+              <button type="button" id="btnLockOldImages" class="btn btn-secondary btn-sm" onclick="handleLockOldDriveImages()">🔐 Khóa ảnh Drive cũ</button>
+              <button type="button" id="btnMigratePass" class="btn btn-secondary btn-sm" onclick="handleMigratePasswords()">🔒 Mã hóa MK (PBKDF2)</button>
               <button type="button" id="btnArchiveYear" class="btn btn-secondary btn-sm" onclick="handleArchiveYear()">📦 Chốt sổ năm cũ</button>
               <button type="button" id="btnManualBackup" class="btn btn-primary btn-sm" onclick="handleManualBackup()">💾 Sao lưu Drive ngay</button>
             </div>
@@ -2147,12 +2217,12 @@
       <div class="modal-body">
         <form onsubmit="handleChangeOwnPassword(event)" style="display:flex;flex-direction:column;gap:12px;">
           <div class="form-group">
-            <label class="field-label" for="ownNewPass">Mật khẩu mới (tối thiểu 4 ký tự)</label>
-            <input type="password" id="ownNewPass" minlength="4" placeholder="Nhập mật khẩu mới..." required>
+            <label class="field-label" for="ownNewPass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+            <input type="password" id="ownNewPass" minlength="6" placeholder="Nhập mật khẩu mới..." required>
           </div>
           <div class="form-group">
             <label class="field-label" for="ownConfirmPass">Nhập lại mật khẩu mới</label>
-            <input type="password" id="ownConfirmPass" minlength="4" placeholder="Nhập lại để xác nhận..." required>
+            <input type="password" id="ownConfirmPass" minlength="6" placeholder="Nhập lại để xác nhận..." required>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
             <button type="button" class="btn btn-secondary" onclick="closeModal('ownPassModal')">Hủy</button>
@@ -2190,6 +2260,15 @@
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="closeModal('assetHistoryModal')">Đóng</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Lightbox xem ảnh đính kèm bảo mật (IT & BGD) -->
+  <div id="imageLightboxModal" class="lightbox-overlay" onclick="if(event.target===this) closeImageLightbox()">
+    <img id="imageLightboxImg" class="lightbox-img" src="" alt="Ảnh chụp sự cố">
+    <div class="lightbox-bar">
+      <span id="imageLightboxCaption">Ảnh chụp sự cố CNTT</span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeImageLightbox()">✕ Đóng ảnh</button>
     </div>
   </div>
 
@@ -2321,6 +2400,7 @@
       onlyMyTickets: false,
       pendingAdminTab: 'admin',
       uploadedImages: [], // { name, dataUrl }
+      imageCache: {}, // fileId -> dataUrl (cache ảnh bảo mật trong phiên IT/BGD)
       lastCreatedMaPhieu: '',
       charts: { category: null, dept: null, status: null, bgdCategory: null, bgdDept: null, bgdStatus: null }
     };
@@ -2594,19 +2674,32 @@
               });
             } else if (fnName === 'searchTickets') {
               const q = args[0] || {};
-              const kw = String(q.keyword || '').trim().toLowerCase();
+              const kwRaw = String(q.keyword || '').trim();
+              const kw = kwRaw.toLowerCase();
               const kwDigits = kw.replace(/\D/g, '');
-              if (!kw || kw.length < 2) {
-                resolve({ success: true, requireInput: true, tickets: [] });
+              const isExactCode = /^it-\d{8}-\d{3,}$/i.test(kw);
+              const isPhoneSearch = /^[\d\s.+()-]+$/.test(kwRaw) && kwDigits.length >= 7;
+              if (!isExactCode && !isPhoneSearch) {
+                resolve({
+                  success: true,
+                  requireInput: true,
+                  message: 'Để bảo mật thông tin bệnh viện, vui lòng nhập chính xác Mã phiếu (VD: IT-20261228-001) hoặc Số điện thoại người gửi (tối thiểu 7 chữ số).',
+                  tickets: []
+                });
                 return;
               }
               const list = store.tickets.filter(t => {
                 if (q.khoa && t.khoaPhong !== q.khoa) return false;
                 if (q.status && t.trangThai !== q.status) return false;
+                if (isExactCode) return String(t.maPhieu || '').toLowerCase() === kw;
                 const phoneDigits = String(t.soDienThoai || '').replace(/\D/g, '');
-                const hay = [t.maPhieu, t.soDienThoai, t.nguoiGui, t.tieuDe].join(' ').toLowerCase();
-                return hay.includes(kw) || (kwDigits.length >= 4 && phoneDigits.includes(kwDigits));
-              }).map(t => ({ ...t, soDienThoaiMasked: maskPhoneLocal(t.soDienThoai) }));
+                return phoneDigits.length >= 7 && phoneDigits.includes(kwDigits);
+              }).map(t => ({
+                ...t,
+                soDienThoaiMasked: maskPhoneLocal(t.soDienThoai),
+                imageCount: (t.imageLinks && t.imageLinks.length) || 0,
+                imageLinks: []
+              }));
               resolve({ success: true, requireInput: false, tickets: list });
             } else if (fnName === 'verifyAdminPin' || fnName === 'authenticateITUser') {
               const uInput = fnName === 'authenticateITUser' ? String(args[0] || '').trim().toLowerCase() : 'admin';
@@ -2740,7 +2833,7 @@
               store.settings.zaloOaAccessToken = s.zaloOaAccessToken || '';
               store.settings.zaloOaUserIds = s.zaloOaUserIds || '';
               store.settings.maXemBGD = s.maXemBGD !== undefined ? s.maXemBGD : 'BGD2026';
-              if (s.newPin && s.newPin.length >= 4) store.settings.maPinQuanTri = s.newPin;
+              if (s.newPin && s.newPin.length >= 6) store.settings.maPinQuanTri = s.newPin;
               saveDemoStore(store);
               resolve({ success: true });
             } else if (fnName === 'testMessagingChannel') {
@@ -2770,6 +2863,12 @@
               const p = args[0] || {};
               const t = store.tickets.find(x => x.maPhieu === p.maPhieu);
               if (!t) throw new Error('Không tìm thấy phiếu ' + (p.maPhieu || ''));
+              const ticketDigits = String(t.soDienThoai || '').replace(/\D/g, '');
+              const confirmDigits = String(p.soDienThoaiConfirm || '').replace(/\D/g, '');
+              const needLen = Math.min(4, ticketDigits.length);
+              if (needLen > 0 && (confirmDigits.length < needLen || confirmDigits.slice(-needLen) !== ticketDigits.slice(-needLen))) {
+                throw new Error('Số điện thoại xác nhận không khớp với người đã gửi phiếu ' + t.maPhieu + '.');
+              }
               if (t.trangThai !== 'Hoàn thành') throw new Error('Chỉ có thể đánh giá phiếu đã Hoàn thành.');
               if (t.danhGiaSao >= 1 && t.danhGiaSao <= 5) throw new Error('Phiếu này đã được đánh giá trước đó.');
               const soSao = parseInt(p.soSao, 10);
@@ -2778,7 +2877,12 @@
               t.gopYDanhGia = String(p.gopY || '').trim();
               t.thoiGianDanhGia = formatNowLocal();
               saveDemoStore(store);
-              resolve({ success: true, ticket: { ...t, soDienThoaiMasked: maskPhoneLocal(t.soDienThoai) } });
+              resolve({ success: true, ticket: { ...t, soDienThoaiMasked: maskPhoneLocal(t.soDienThoai), imageCount: (t.imageLinks && t.imageLinks.length) || 0, imageLinks: [] } });
+            } else if (fnName === 'getTicketImage') {
+              const [, urlOrId] = args;
+              resolve({ success: true, dataUrl: String(urlOrId || ''), fileName: 'demo_image.jpg' });
+            } else if (fnName === 'lockOldDriveImages') {
+              resolve({ success: true, total: 0, lockedCount: 0, message: '🔒 [Demo] Đã giả lập chuyển ảnh Drive cũ sang chế độ Riêng tư (Private)!' });
             } else if (fnName === 'runManualDailySummary') {
               resolve({ success: true, message: '✅ [Demo] Đã giả lập gửi báo cáo tổng kết cuối ngày 16h15 qua Zalo Bot!' });
             } else if (fnName === 'runManualSlaCheck') {
@@ -2795,10 +2899,14 @@
             } else if (fnName === 'archiveOldTicketsByYear') {
               resolve({ success: true, archivedCount: 0, message: '📦 [Demo] Đã giả lập chốt sổ năm ' + args[1] + '!' });
             } else if (fnName === 'migratePasswordsToHash') {
-              resolve({ success: true, message: '🔒 [Demo] Đã mã hóa mật khẩu SHA-256!' });
+              resolve({ success: true, message: '🔒 [Demo] Đã mã hóa mật khẩu PBKDF2-SHA256!' });
             } else if (fnName === 'changeOwnPassword') {
               const [auth, newPass] = args;
-              const st = (store.staff || []).find(s => s.username === auth.username);
+              if (String(newPass || '').trim().length < 6) throw new Error('Mật khẩu mới phải có tối thiểu 6 ký tự.');
+              const uName = (auth && auth.token && auth.token.startsWith('tok_demo_'))
+                ? auth.token.slice(9).toLowerCase()
+                : String((auth && auth.username) || '').toLowerCase();
+              const st = (store.staff || []).find(s => s.username && s.username.toLowerCase() === uName);
               if (st) st.matKhau = newPass;
               else store.settings.maPinQuanTri = newPass;
               saveDemoStore(store);
@@ -3221,7 +3329,7 @@
           } catch (e) {}
 
           appState.lastCreatedMaPhieu = res.ticket.maPhieu;
-          appState.lastCreatedTicket = res.ticket;
+          appState.lastCreatedTicket = { ...res.ticket, soDienThoai: payload.soDienThoai };
           document.getElementById('successTicketCode').textContent = res.ticket.maPhieu;
 
           const notifyNotes = [];
@@ -3319,7 +3427,7 @@
     function renderTrackPrompt(warnMsg) {
       const container = document.getElementById('trackResults');
       if (!container) return;
-      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">🔍 ${escapeHtml(warnMsg || 'Vui lòng nhập Mã phiếu cụ thể (VD: IT-20261228-001), ít nhất 6 số điện thoại hoặc Họ tên (tối thiểu 4 ký tự) rồi bấm "Tìm kiếm".')}</div>`;
+      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">🔍 ${escapeHtml(warnMsg || 'Để bảo mật thông tin bệnh viện, vui lòng nhập chính xác Mã phiếu (VD: IT-20261228-001) hoặc Số điện thoại người gửi (tối thiểu 7 chữ số) rồi bấm "Tìm kiếm".')}</div>`;
     }
 
     async function performTrackSearch(autoOpenIfExact = false) {
@@ -3330,9 +3438,14 @@
         status: document.getElementById('trackStatus').value
       };
 
-      if (!query.keyword || query.keyword.length < 4) {
+      const kwLower = query.keyword.toLowerCase();
+      const kwDigits = kwLower.replace(/\D/g, '');
+      const isExactCode = /^it-\d{8}-\d{3,}$/i.test(kwLower);
+      const isPhoneSearch = /^[\d\s.+()-]+$/.test(query.keyword) && kwDigits.length >= 7;
+
+      if (!isExactCode && !isPhoneSearch) {
         appState.publicTickets = [];
-        renderTrackPrompt('Vui lòng nhập Mã phiếu cụ thể (VD: IT-20261228-001), ít nhất 6 số điện thoại hoặc Họ tên người gửi (tối thiểu 4 ký tự).');
+        renderTrackPrompt('Để bảo mật thông tin bệnh viện, vui lòng nhập chính xác Mã phiếu (VD: IT-20261228-001) hoặc Số điện thoại người gửi (tối thiểu 7 chữ số).');
         return;
       }
 
@@ -3362,7 +3475,9 @@
         return;
       }
 
-      container.innerHTML = list.map((t, idx) => `
+      container.innerHTML = list.map((t, idx) => {
+        const imgCount = parseInt(t.imageCount || (t.imageLinks && t.imageLinks.length) || 0, 10);
+        return `
         <div class="ticket-card" onclick="openPublicDetailByIndex(${idx})">
           <div class="tc-top">
             <span class="tc-id">${escapeHtml(t.maPhieu)}</span>
@@ -3382,16 +3497,27 @@
             <span>🕒 ${escapeHtml(t.thoiGianTao)}</span>
             <span style="display:flex;align-items:center;gap:6px;">
               ${t.danhGiaSao >= 1 ? `<span class="rating-pill">⭐ ${t.danhGiaSao}/5</span>` : ''}
-              <span>${t.imageLinks && t.imageLinks.length ? '📷 ' + t.imageLinks.length + ' ảnh' : 'Xem chi tiết →'}</span>
+              <span>${imgCount > 0 ? '📷 ' + imgCount + ' ảnh' : 'Xem chi tiết →'}</span>
             </span>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openPublicDetailByIndex(idx) {
       const t = appState.publicTickets[idx];
       if (t) openPublicDetailModal(t);
+    }
+
+    function getRememberedReporterPhoneTail() {
+      try {
+        const mem = JSON.parse(localStorage.getItem('it_reporter_profile') || '{}');
+        const digits = String(mem.soDienThoai || '').replace(/\D/g, '');
+        return digits.length >= 4 ? digits.slice(-4) : digits;
+      } catch (e) {
+        return '';
+      }
     }
 
     function openPublicDetailModal(t, isReadOnly = false) {
@@ -3401,7 +3527,15 @@
                   : (t.trangThai === 'Hoàn thành' ? 'done' : '');
       const step3 = t.trangThai === 'Hoàn thành' ? 'done' : '';
 
-      const photosHtml = renderPhotoGalleryHtml(t.imageLinks);
+      const imgCount = parseInt(t.imageCount || (t.imageLinks && t.imageLinks.length) || 0, 10);
+      let photosSectionHtml = '';
+      if (isReadOnly && t.imageLinks && t.imageLinks.length) {
+        photosSectionHtml = '<div style="margin-top:14px;"><div class="detail-key" style="margin-bottom:6px;">Ảnh đính kèm (bảo mật nội bộ — bấm để xem phóng to):</div>' +
+          renderPhotoGalleryHtml(t.imageLinks, 'bgd') + '</div>';
+      } else if (imgCount > 0) {
+        photosSectionHtml = `<div class="photo-privacy-note">🔒 <b>Đã đính kèm ${imgCount} ảnh chụp sự cố.</b> Để bảo mật thông tin bệnh nhân (HIS/EMR/PACS), hình ảnh được lưu riêng tư trên hệ thống và chỉ hiển thị cho Tổ CNTT &amp; Ban Giám đốc sau khi đăng nhập.</div>`;
+      }
+
       const starRating = parseInt(t.danhGiaSao || 0, 10);
       let ratingHtml = '';
       if (starRating >= 1 && starRating <= 5) {
@@ -3416,6 +3550,7 @@
         `;
       } else if (t.trangThai === 'Hoàn thành' && !isReadOnly) {
         appState.pendingRatingStar = 5;
+        const prefillTail = getRememberedReporterPhoneTail();
         ratingHtml = `
           <div class="rating-box" id="publicRatingBox">
             <div style="font-size:14px;font-weight:800;color:#92400e;">⭐ Đánh giá mức độ hài lòng xử lý sự cố</div>
@@ -3424,8 +3559,12 @@
               ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn active" data-star="${n}" onclick="selectPublicRatingStar(${n})" title="${n} sao">★</button>`).join('')}
               <span id="publicStarLabel" style="font-size:13px;font-weight:700;color:#b45309;margin-left:6px;">5/5 — Rất hài lòng</span>
             </div>
+            <div style="margin-bottom:8px;">
+              <label for="publicRatingPhone" style="display:block;font-size:12px;font-weight:700;color:#78350f;margin-bottom:4px;">Xác nhận 4 số cuối SĐT người gửi phiếu *</label>
+              <input type="tel" id="publicRatingPhone" value="${escapeAttr(prefillTail)}" maxlength="15" placeholder="VD: 4321 (4 số cuối SĐT đã báo lỗi)" style="background:#fff;padding:8px 10px;font-size:13px;">
+            </div>
             <textarea id="publicRatingComment" rows="2" placeholder="Góp ý thêm (không bắt buộc — VD: Hỗ trợ nhanh, nhiệt tình...)" style="margin-bottom:10px;background:#fff;"></textarea>
-            <button type="button" id="btnSubmitPublicRating" class="btn btn-primary btn-sm" onclick="submitPublicRating('${escapeAttr(t.maPhieu)}')">⭐ Gửi đánh giá</button>
+            <button type="button" id="btnSubmitPublicRating" class="btn btn-primary btn-sm" onclick="submitPublicRating('${escapeJsAttr(t.maPhieu)}')">⭐ Gửi đánh giá</button>
           </div>
         `;
       }
@@ -3469,10 +3608,13 @@
           <div class="detail-key">Ghi chú xử lý:</div>
           <div class="detail-val" style="background:#f8fafc;padding:8px 10px;border-radius:8px;border:1px solid var(--border);">${escapeHtml(t.ghiChuXuLy || 'Đang chờ Tổ CNTT cập nhật...').replace(/\n/g, '<br>')}</div>
         </div>
-        ${photosHtml ? '<div style="margin-top:14px;"><div class="detail-key" style="margin-bottom:6px;">Ảnh đính kèm:</div>' + photosHtml + '</div>' : ''}
+        ${photosSectionHtml}
         ${ratingHtml}
       `;
       openModal('detailModal');
+      if (isReadOnly && t.imageLinks && t.imageLinks.length) {
+        hydrateAuthenticatedPhotos('detailModalBody', 'bgd');
+      }
     }
 
     function selectPublicRatingStar(star) {
@@ -3496,9 +3638,16 @@
       const btn = document.getElementById('btnSubmitPublicRating');
       const soSao = appState.pendingRatingStar || 5;
       const gopY = (document.getElementById('publicRatingComment') && document.getElementById('publicRatingComment').value || '').trim();
+      const phoneConfirm = (document.getElementById('publicRatingPhone') && document.getElementById('publicRatingPhone').value || '').replace(/\D/g, '');
+      if (!phoneConfirm || phoneConfirm.length < 3) {
+        showToast('Vui lòng nhập 4 số cuối số điện thoại người gửi phiếu để xác nhận đánh giá.', 'error');
+        const pEl = document.getElementById('publicRatingPhone');
+        if (pEl) pEl.focus();
+        return;
+      }
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang gửi đánh giá...'; }
       try {
-        const res = await callServer('rateTicket', { maPhieu: maPhieu, soSao: soSao, gopY: gopY });
+        const res = await callServer('rateTicket', { maPhieu: maPhieu, soSao: soSao, gopY: gopY, soDienThoaiConfirm: phoneConfirm });
         if (res && res.success && res.ticket) {
           const idx = appState.publicTickets.findIndex(x => x.maPhieu === maPhieu);
           if (idx !== -1) appState.publicTickets[idx] = res.ticket;
@@ -3814,14 +3963,14 @@
         const warn = r.count >= 3;
         return `
           <tr style="${warn ? 'background:#fef2f2;' : ''}">
-            <td><span class="asset-badge" onclick="openAssetHistoryModal('${escapeAttr(r.code)}')">🏷️ ${escapeHtml(r.code)}</span></td>
+            <td><span class="asset-badge" onclick="openAssetHistoryModal('${escapeJsAttr(r.code)}')">🏷️ ${escapeHtml(r.code)}</span></td>
             <td>${escapeHtml(Array.from(r.depts).join(', '))}</td>
             <td style="text-align:center;">
               <b style="color:${warn ? '#dc2626' : '#0f172a'};font-size:14px;">${r.count}</b>
               ${warn ? '<div style="font-size:10.5px;color:#b91c1c;font-weight:700;">⚠️ Nên kiểm định</div>' : ''}
             </td>
             <td style="font-size:12.5px;"><div>${escapeHtml(r.latestTitle)}</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(r.latestTime)}</div></td>
-            <td style="text-align:right;"><button class="btn btn-secondary btn-sm" onclick="openAssetHistoryModal('${escapeAttr(r.code)}')">📜 Lý lịch</button></td>
+            <td style="text-align:right;"><button class="btn btn-secondary btn-sm" onclick="openAssetHistoryModal('${escapeJsAttr(r.code)}')">📜 Lý lịch</button></td>
           </tr>
         `;
       }).join('');
@@ -4034,7 +4183,7 @@
             </div>
           </td>
           <td style="max-width:300px;">
-            <div style="margin-bottom:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span>${t.maThietBi ? `<span class="asset-badge" title="Xem lý lịch sửa chữa thiết bị này" onclick="openAssetHistoryModal('${escapeAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span>` : ''}</div>
+            <div style="margin-bottom:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span>${t.maThietBi ? `<span class="asset-badge" title="Xem lý lịch sửa chữa thiết bị này" onclick="openAssetHistoryModal('${escapeJsAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span>` : ''}</div>
             <div style="font-weight:700;color:var(--text);">${escapeHtml(t.tieuDe)}</div>
             ${t.imageLinks && t.imageLinks.length ? `<div style="font-size:11.5px;color:var(--primary-dark);margin-top:3px;">📷 ${t.imageLinks.length} ảnh đính kèm</div>` : ''}
           </td>
@@ -4044,11 +4193,11 @@
             ${t.ghiChuXuLy ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">💬 ${escapeHtml(t.ghiChuXuLy.slice(0, 65))}${t.ghiChuXuLy.length > 65 ? '…' : ''}</div>` : ''}
           </td>
           <td style="text-align:right;white-space:nowrap;">
-            ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
-            ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:#0284c7;color:#0369a1;" title="Chuyển phiếu sang cán bộ IT khác" onclick="openTransferModal('${escapeAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
-            <button class="btn btn-secondary btn-sm" style="margin-right:4px;" title="In phiếu kiểm tra / Đề xuất linh kiện A4/A5" onclick="printTicketReport('${escapeAttr(t.maPhieu)}')">🖨️ In</button>
-            <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeAttr(t.maPhieu)}')">✏️ Xử lý</button>
-            ${isAdminRole ? `<button class="btn btn-secondary btn-sm" style="margin-left:4px;color:var(--danger);" title="Xóa phiếu lỗi / phiếu test (Chỉ Admin)" onclick="confirmDeleteTicket('${escapeAttr(t.maPhieu)}')">🗑️</button>` : ''}
+            ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeJsAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
+            ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="margin-right:4px;border-color:#0284c7;color:#0369a1;" title="Chuyển phiếu sang cán bộ IT khác" onclick="openTransferModal('${escapeJsAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
+            <button class="btn btn-secondary btn-sm" style="margin-right:4px;" title="In phiếu kiểm tra / Đề xuất linh kiện A4/A5" onclick="printTicketReport('${escapeJsAttr(t.maPhieu)}')">🖨️ In</button>
+            <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeJsAttr(t.maPhieu)}')">✏️ Xử lý</button>
+            ${isAdminRole ? `<button class="btn btn-secondary btn-sm" style="margin-left:4px;color:var(--danger);" title="Xóa phiếu lỗi / phiếu test (Chỉ Admin)" onclick="confirmDeleteTicket('${escapeJsAttr(t.maPhieu)}')">🗑️</button>` : ''}
           </td>
         </tr>
       `;
@@ -4075,16 +4224,16 @@
                   <a href="tel:${escapeAttr(t.soDienThoai)}" class="btn btn-secondary btn-sm" style="padding:3px 9px;font-size:12px;color:var(--primary-dark);border-color:var(--primary-border);text-decoration:none;">📞 ${escapeHtml(t.soDienThoai)}</a>
                 </div>
                 <div style="color:var(--text-muted);font-size:12px;">🧩 ${escapeHtml(t.nhomSuCo)} • 🕒 ${escapeHtml(t.thoiGianTao)}</div>
-                ${t.maThietBi ? `<div><span class="asset-badge" onclick="openAssetHistoryModal('${escapeAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span></div>` : ''}
+                ${t.maThietBi ? `<div><span class="asset-badge" onclick="openAssetHistoryModal('${escapeJsAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span></div>` : ''}
                 <div style="font-size:12px;">${t.nguoiXuLy ? '🛠️ <b>' + escapeHtml(t.nguoiXuLy) + '</b>' : '<span style="color:#d97706;font-weight:600;">⏳ Chưa phân công</span>'}</div>
                 ${t.ghiChuXuLy ? `<div style="font-size:12px;background:#f8fafc;padding:6px 8px;border-radius:7px;border:1px solid var(--border);color:#475569;">💬 ${escapeHtml(t.ghiChuXuLy.slice(0, 110))}${t.ghiChuXuLy.length > 110 ? '…' : ''}</div>` : ''}
               </div>
               <div class="am-actions">
-                ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
-                ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="border-color:#0284c7;color:#0369a1;" onclick="openTransferModal('${escapeAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
-                <button class="btn btn-secondary btn-sm" onclick="printTicketReport('${escapeAttr(t.maPhieu)}')">🖨️ In</button>
-                <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeAttr(t.maPhieu)}')">✏️ Xử lý</button>
-                ${isAdminRole ? `<button class="btn btn-secondary btn-sm" style="flex:0 0 auto;min-width:42px;color:var(--danger);" onclick="confirmDeleteTicket('${escapeAttr(t.maPhieu)}')">🗑️</button>` : ''}
+                ${canQuickAccept ? `<button class="btn btn-secondary btn-sm" style="border-color:var(--primary);color:var(--primary-dark);" onclick="quickAcceptTicket('${escapeJsAttr(t.maPhieu)}', this)">⚡ Nhận</button>` : ''}
+                ${!isClosed ? `<button class="btn btn-secondary btn-sm" style="border-color:#0284c7;color:#0369a1;" onclick="openTransferModal('${escapeJsAttr(t.maPhieu)}')">🔁 Chuyển</button>` : ''}
+                <button class="btn btn-secondary btn-sm" onclick="printTicketReport('${escapeJsAttr(t.maPhieu)}')">🖨️ In</button>
+                <button class="btn btn-primary btn-sm" onclick="openAdminEditModal('${escapeJsAttr(t.maPhieu)}')">✏️ Xử lý</button>
+                ${isAdminRole ? `<button class="btn btn-secondary btn-sm" style="flex:0 0 auto;min-width:42px;color:var(--danger);" onclick="confirmDeleteTicket('${escapeJsAttr(t.maPhieu)}')">🗑️</button>` : ''}
               </div>
             </div>
           `;
@@ -4226,7 +4375,7 @@
         }
       }
 
-      const photosHtml = renderPhotoGalleryHtml(t.imageLinks);
+      const photosHtml = renderPhotoGalleryHtml(t.imageLinks, 'it');
       document.getElementById('adminEditSummary').innerHTML = `
         <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">${escapeHtml(t.tieuDe)}</div>
         <div style="font-size:12.5px;color:#334155;display:flex;flex-wrap:wrap;gap:10px;">
@@ -4240,6 +4389,9 @@
         ${photosHtml ? '<div style="margin-top:8px;">' + photosHtml + '</div>' : ''}
       `;
       openModal('adminEditModal');
+      if (t.imageLinks && t.imageLinks.length) {
+        hydrateAuthenticatedPhotos('adminEditSummary', 'it');
+      }
     }
 
     function assignEditModalToCurrentUser() {
@@ -4402,7 +4554,7 @@
       const bgdHint = document.getElementById('setBgdKeyHint');
       if (bgdHint) {
         bgdHint.innerHTML = s.bgdPasswordHashed
-          ? '🔒 Mật khẩu Ban Giám đốc đã được mã hóa SHA-256. <b>Để trống</b> nếu muốn giữ nguyên.'
+          ? '🔒 Mật khẩu Ban Giám đốc đã được mã hóa an toàn. <b>Để trống</b> nếu muốn giữ nguyên.'
           : 'Mật khẩu lưu riêng trên Google Sheets, không gắn lên đường link <code>/bgd/</code>.';
       }
       openModal('settingsModal');
@@ -4439,7 +4591,7 @@
         else { kept.hasTelegramToken = true; kept.telegramBotTokenMasked = '***'; }
         if (!payload.zaloOaAccessToken) kept.zaloOaAccessToken = '';
         else { kept.hasZaloToken = true; kept.zaloOaAccessTokenMasked = '***'; }
-        if (payload.maXemBGD && payload.maXemBGD.length >= 4) {
+        if (payload.maXemBGD && payload.maXemBGD.length >= 6) {
           kept.bgdPasswordHashed = true;
           kept.maXemBGD = '';
         }
@@ -4593,7 +4745,7 @@
     }
 
     async function handleMigratePasswords() {
-      if (!confirm('🔒 Mã hóa toàn bộ mật khẩu đang lưu dạng chữ thường trên Google Sheets (NhanVien_IT & CaiDat) sang chuẩn băm SHA-256?\n\nCác tài khoản vẫn đăng nhập bình thường bằng mật khẩu cũ, nhưng không ai xem Sheet đọc được mật khẩu gốc.')) {
+      if (!confirm('🔒 Mã hóa toàn bộ mật khẩu đang lưu dạng chữ thường trên Google Sheets (NhanVien_IT & CaiDat) sang chuẩn PBKDF2-HMAC-SHA256 (salt ngẫu nhiên riêng từng tài khoản)?\n\nCác tài khoản vẫn đăng nhập bình thường bằng mật khẩu cũ, mật khẩu chuẩn cũ sẽ tự động nâng cấp ở lần đăng nhập kế tiếp.')) {
         return;
       }
       const btn = document.getElementById('btnMigratePass');
@@ -4602,7 +4754,26 @@
       btn.textContent = '⏳ Đang mã hóa...';
       try {
         const res = await callServer('migratePasswordsToHash', appState.authPayload);
-        showToast((res && res.message) || '🔒 Đã mã hóa mật khẩu SHA-256 thành công!', 'success');
+        showToast((res && res.message) || '🔒 Đã mã hóa mật khẩu PBKDF2-SHA256 thành công!', 'success');
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    async function handleLockOldDriveImages() {
+      if (!confirm('🔐 Thu hồi quyền chia sẻ công khai (ANYONE_WITH_LINK) của toàn bộ ảnh chụp sự cố cũ trong thư mục Google Drive và chuyển sang chế độ Riêng tư (Private)?\n\nTổ CNTT và Ban Giám đốc vẫn xem ảnh bình thường trực tiếp trên giao diện Quản trị/BGD.')) {
+        return;
+      }
+      const btn = document.getElementById('btnLockOldImages');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang rà soát Drive...';
+      try {
+        const res = await callServer('lockOldDriveImages', appState.authPayload);
+        showToast((res && res.message) || '🔒 Đã khóa quyền công khai ảnh Drive cũ!', 'success');
       } catch (err) {
         showToast('❌ ' + err.message, 'error');
       } finally {
@@ -4934,7 +5105,7 @@
           </div>
           <div>
             <label class="field-label" style="font-size:11.5px;">Mật khẩu ${acc.hasPassword ? '(trống = giữ cũ)' : '*'}</label>
-            <input type="password" class="sa-pass" placeholder="${acc.hasPassword ? 'Để trống nếu giữ cũ' : 'Tối thiểu 4 ký tự'}">
+            <input type="password" class="sa-pass" placeholder="${acc.hasPassword ? 'Để trống nếu giữ cũ' : 'Tối thiểu 6 ký tự'}">
           </div>
           <div>
             <label class="field-label" style="font-size:11.5px;">Vai trò</label>
@@ -5033,8 +5204,8 @@
       event.preventDefault();
       const p1 = document.getElementById('ownNewPass').value.trim();
       const p2 = document.getElementById('ownConfirmPass').value.trim();
-      if (p1.length < 4) {
-        showToast('Mật khẩu mới phải có tối thiểu 4 ký tự.', 'error');
+      if (p1.length < 6) {
+        showToast('Mật khẩu mới phải có tối thiểu 6 ký tự.', 'error');
         return;
       }
       if (p1 !== p2) {
@@ -5070,15 +5241,14 @@
         'Trạng thái', 'Nhân viên IT', 'Thời gian tiếp nhận', 'Thời gian hoàn thành', 'Ghi chú xử lý',
         'Đánh giá (Sao)', 'Góp ý đánh giá', 'Mã thiết bị / Vị trí'
       ];
-      const csvCell = (v) => '"' + String(v || '').replace(/"/g, '""') + '"';
       const rows = list.map(t => [
         t.maPhieu, t.thoiGianTao, t.khoaPhong, t.nguoiGui, t.soDienThoai,
         t.emailNguoiGui, t.nhomSuCo, t.mucDoUuTien, t.tieuDe, t.moTa,
         t.trangThai, t.nguoiXuLy, t.thoiGianTiepNhan, t.thoiGianHoanThanh, t.ghiChuXuLy,
         t.danhGiaSao >= 1 ? t.danhGiaSao : '', t.gopYDanhGia || '', t.maThietBi || ''
-      ].map(csvCell).join(','));
+      ].map(sanitizeCsvCell).join(','));
 
-      const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
+      const csvContent = '\uFEFF' + [headers.map(sanitizeCsvCell).join(','), ...rows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -5104,7 +5274,7 @@
         showToast('Không có dữ liệu trong kỳ lọc để tổng hợp.', 'error');
         return;
       }
-      const csvCell = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+      const csvCell = sanitizeCsvCell;
       const lines = [];
       lines.push([csvCell('BÁO CÁO TỔNG HỢP HỖ TRỢ CNTT — ' + (appState.config.tenBenhVien || 'BỆNH VIỆN PHỔI BẮC NINH SỐ 1'))].join(','));
       lines.push([csvCell('Thời điểm xuất'), csvCell(formatNowLocal()), csvCell('Tổng số phiếu trong kỳ'), csvCell(list.length)].join(','));
@@ -5625,7 +5795,7 @@
             <div style="font-size:12px;color:var(--text-muted);">📞 ${escapeHtml(t.soDienThoai || '')}</div>
           </td>
           <td style="max-width:260px;">
-            <div style="margin-bottom:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span>${t.maThietBi ? `<span class="asset-badge" title="Xem lý lịch sửa chữa thiết bị" onclick="openAssetHistoryModal('${escapeAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span>` : ''}</div>
+            <div style="margin-bottom:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">${renderPriorityBadge(t.mucDoUuTien)} <span style="font-size:11.5px;color:#475569;">${escapeHtml(t.nhomSuCo)}</span>${t.maThietBi ? `<span class="asset-badge" title="Xem lý lịch sửa chữa thiết bị" onclick="openAssetHistoryModal('${escapeJsAttr(t.maThietBi)}')">🏷️ ${escapeHtml(t.maThietBi)}</span>` : ''}</div>
             <div style="font-weight:700;">${escapeHtml(t.tieuDe)}</div>
           </td>
           <td>
@@ -5637,7 +5807,7 @@
             ${t.ghiChuXuLy ? `<div style="margin-top:3px;color:var(--text-muted);">${escapeHtml(t.ghiChuXuLy.slice(0, 75))}${t.ghiChuXuLy.length > 75 ? '…' : ''}</div>` : ''}
           </td>
           <td style="text-align:right;white-space:nowrap;">
-            <button class="btn btn-secondary btn-sm" onclick="openBgdDetail('${escapeAttr(t.maPhieu)}')">👁️ Xem</button>
+            <button class="btn btn-secondary btn-sm" onclick="openBgdDetail('${escapeJsAttr(t.maPhieu)}')">👁️ Xem</button>
           </td>
         </tr>
       `).join('');
@@ -5660,15 +5830,14 @@
         'Nhân viên IT', 'Thời gian tiếp nhận', 'Thời gian hoàn thành', 'Ghi chú xử lý',
         'Đánh giá (Sao)', 'Góp ý đánh giá'
       ];
-      const csvCell = (v) => '"' + String(v || '').replace(/"/g, '""') + '"';
       const rows = list.map(t => [
         t.maPhieu, t.thoiGianTao, t.khoaPhong, t.nguoiGui, t.soDienThoai,
         t.nhomSuCo, t.mucDoUuTien, t.tieuDe, t.trangThai,
         t.nguoiXuLy, t.thoiGianTiepNhan, t.thoiGianHoanThanh, t.ghiChuXuLy,
         t.danhGiaSao >= 1 ? t.danhGiaSao : '', t.gopYDanhGia || ''
-      ].map(csvCell).join(','));
+      ].map(sanitizeCsvCell).join(','));
 
-      const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
+      const csvContent = '\uFEFF' + [headers.map(sanitizeCsvCell).join(','), ...rows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -5785,21 +5954,88 @@
       return `<span class="badge ${cls}">${escapeHtml(prio)}</span>`;
     }
 
-    function renderPhotoGalleryHtml(links) {
+    function renderPhotoGalleryHtml(links, authScope = 'it') {
       if (!links || !links.length) return '';
       return '<div class="photo-gallery">' + links.map((url, idx) => {
-        if (url.startsWith('data:image/')) {
-          return `<a class="photo-link-card" href="${url}" target="_blank"><img src="${url}" alt="Ảnh ${idx + 1}"><span>Ảnh lỗi #${idx + 1}</span></a>`;
+        const s = String(url || '').trim();
+        if (s.startsWith('data:image/')) {
+          return `<button type="button" class="photo-thumb-btn" onclick="openImageLightbox('${escapeJsAttr(s)}', 'Ảnh lỗi #${idx + 1}')"><img src="${s}" alt="Ảnh ${idx + 1}"><span>🔍 Ảnh #${idx + 1}</span></button>`;
         }
-        const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-        const thumb = m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400` : '';
-        return `
-          <a class="photo-link-card" href="${escapeAttr(url)}" target="_blank" rel="noopener">
-            ${thumb ? `<img src="${thumb}" alt="Ảnh ${idx + 1}" onerror="this.style.display='none'">` : ''}
-            <span>📷 Mở ảnh #${idx + 1}</span>
-          </a>
-        `;
+        const m = s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        const fileId = m ? m[1] : s;
+        const cached = appState.imageCache[fileId];
+        if (cached) {
+          return `<button type="button" class="photo-thumb-btn" onclick="openImageLightbox(appState.imageCache['${escapeJsAttr(fileId)}'], 'Ảnh lỗi #${idx + 1}')"><img src="${cached}" alt="Ảnh ${idx + 1}"><span>🔍 Ảnh #${idx + 1}</span></button>`;
+        }
+        return `<button type="button" class="photo-thumb-btn" data-auth-img="${escapeAttr(fileId)}" data-auth-scope="${escapeAttr(authScope)}" data-img-label="Ảnh lỗi #${idx + 1}" onclick="openAuthenticatedPhoto('${escapeJsAttr(fileId)}', '${escapeJsAttr(authScope)}', 'Ảnh lỗi #${idx + 1}')"><span style="font-size:20px;line-height:1;">🖼️</span><span>⏳ Đang tải #${idx + 1}</span></button>`;
       }).join('') + '</div>';
+    }
+
+    function getAuthForImageScope(scope) {
+      if (scope === 'bgd') {
+        return (appState.bgdSession && appState.bgdSession.token) ? { token: appState.bgdSession.token } : null;
+      }
+      return appState.authPayload || null;
+    }
+
+    async function fetchAuthenticatedImage(fileId, scope) {
+      if (appState.imageCache[fileId]) return appState.imageCache[fileId];
+      const auth = getAuthForImageScope(scope);
+      if (!auth) throw new Error('Cần đăng nhập để xem ảnh đính kèm.');
+      try {
+        const res = await callServer('getTicketImage', auth, fileId);
+        if (res && res.success && res.dataUrl) {
+          appState.imageCache[fileId] = res.dataUrl;
+          return res.dataUrl;
+        }
+      } catch (err) {
+        // Tương thích ngược mượt trong thời gian chuyển tiếp trước khi cập nhật Code.gs v11 lên Apps Script
+        if (String((err && err.message) || '').includes('Hành động API không hợp lệ') && /^[a-zA-Z0-9_-]{10,80}$/.test(fileId)) {
+          const fallbackUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w1200';
+          appState.imageCache[fileId] = fallbackUrl;
+          return fallbackUrl;
+        }
+        throw err;
+      }
+      throw new Error('Không tải được ảnh bảo mật.');
+    }
+
+    async function hydrateAuthenticatedPhotos(containerId, scope) {
+      const root = document.getElementById(containerId);
+      if (!root) return;
+      const btns = Array.from(root.querySelectorAll('button[data-auth-img]'));
+      for (const btn of btns) {
+        const fileId = btn.getAttribute('data-auth-img');
+        const label = btn.getAttribute('data-img-label') || 'Ảnh lỗi';
+        try {
+          const dataUrl = await fetchAuthenticatedImage(fileId, scope);
+          btn.removeAttribute('data-auth-img');
+          btn.innerHTML = `<img src="${dataUrl}" alt="${escapeAttr(label)}"><span>🔍 ${escapeHtml(label)}</span>`;
+        } catch (err) {
+          btn.innerHTML = `<span style="font-size:18px;">⚠️</span><span>Bấm thử lại</span>`;
+        }
+      }
+    }
+
+    async function openAuthenticatedPhoto(fileId, scope, label) {
+      try {
+        const dataUrl = await fetchAuthenticatedImage(fileId, scope);
+        openImageLightbox(dataUrl, label);
+      } catch (err) {
+        showToast('❌ ' + err.message, 'error');
+      }
+    }
+
+    function openImageLightbox(src, caption) {
+      if (!src) return;
+      document.getElementById('imageLightboxImg').src = src;
+      document.getElementById('imageLightboxCaption').textContent = caption || 'Ảnh chụp sự cố CNTT';
+      document.getElementById('imageLightboxModal').classList.add('open');
+    }
+
+    function closeImageLightbox() {
+      document.getElementById('imageLightboxModal').classList.remove('open');
+      document.getElementById('imageLightboxImg').src = '';
     }
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -5827,6 +6063,15 @@
       }
     }
 
+    /** Chống CSV Formula Injection (=, +, -, @, TAB, CR ở đầu ô khi mở bằng Excel) */
+    function sanitizeCsvCell(v) {
+      let s = String(v === undefined || v === null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(s)) {
+        s = "'" + s;
+      }
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -5838,6 +6083,17 @@
 
     function escapeAttr(str) {
       return escapeHtml(str);
+    }
+
+    /** Thoát chuỗi an toàn dùng bên trong chuỗi JS nằm trong thuộc tính HTML onclick="..." */
+    function escapeJsAttr(str) {
+      return escapeAttr(
+        String(str || '')
+          .replace(/\\/g, '\\\\')
+          .replace(/'/g, "\\'")
+          .replace(/\r/g, '\\r')
+          .replace(/\n/g, '\\n')
+      );
     }
   </script>
 </body>
